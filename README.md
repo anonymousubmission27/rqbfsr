@@ -39,7 +39,8 @@ are one turn), and solves the graph again after each turn (one thread can also b
 
 ## Pages of a perspective
 
-Replay, Overview (the paper in one page: scores, stances, criticisms and their status) and Discussion (the full text). The Graph
+Replay, Overview (the paper in one page: scores, stances, criticisms and their status; for the authors
+also why the graphs reach their outcome, see `src/lib/why.ts`) and Discussion (the full text). The Graph
 page is off for now: `GRAPH_PAGE` in `src/lib/route.ts` turns it back on.
 
 ## Line of time

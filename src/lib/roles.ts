@@ -18,7 +18,7 @@ export const ROLES: RoleInfo[] = [
   { id: "external", slug: "external", name: "External viewer", swatch: "ext", short: "the whole discussion, replayed",
     shows: "The discussion replayed turn by turn, all the reviewers in parallel, while the graphs grow and each criterion rises or falls. Then the paper in one page." },
   { id: "author", slug: "author", name: "Author", swatch: "auth", short: "every criticism, and the reply it got",
-    shows: "The reviews of your paper, your replies and how the reviewers answer you, with what each turn does to the graphs. Then every criticism, contested ones first." },
+    shows: "The reviews of your paper, your replies and how the reviewers answer you, with what each turn does to the graphs. Then why it ended as it did: what weighed most, and what your replies changed." },
   { id: "reviewer", slug: "reviewer", name: "Reviewer", swatch: "rev", short: "one review, and what came back",
     shows: "Your points and what came back: the authors reply to you, turn by turn, while your graph changes. Be one reviewer, or all of them." },
   { id: "meta", slug: "metareviewer", name: "Meta-reviewer", swatch: "meta", short: "the meta-review as a graph of its own",

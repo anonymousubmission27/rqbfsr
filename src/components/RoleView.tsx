@@ -9,6 +9,7 @@ import type { Paper, Thread } from "../lib/types";
 import { Covered } from "./PaperPage";
 import Ring from "./Ring";
 import TaggedText from "./TaggedText";
+import WhySection from "./WhySection";
 
 interface Props {
   role: Role;
@@ -22,10 +23,10 @@ interface Props {
   /** absent: there is no graph page */
   onGraph?: (nid: string) => void;
 }
-type Nav = Pick<Props, "paper" | "onText" | "onGraph">;
+export type Nav = Pick<Props, "paper" | "onText" | "onGraph">;
 
 const num = (v: number | null, d = 1) => (v == null ? "–" : v.toLocaleString("en-US", { maximumFractionDigits: d }));
-const who = (t: Thread) => prettySignature(t.name);
+export const who = (t: Thread) => prettySignature(t.name);
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const byWeight = (a: Point, b: Point) => b.weight - a.weight;
 const byStatus = (a: Point, b: Point) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || byWeight(a, b);
@@ -161,6 +162,7 @@ function AuthorRole({ paper, points, onText, onGraph }: RoleProps) {
         You received <b>{count(weak.length, "criticism or question", "criticisms and questions")}</b> from {count(reviewThreads(paper).length, "reviewer", "reviewers")}.
         {" "}For <b>{n("accepted")}</b> the reply was accepted, <b>{n("contested")}</b> are still contested, <b>{n("open")}</b> got no reply.
       </p>
+      <WhySection {...nav} />
       <Section title="Criticisms and questions received"><PointList points={[...weak].sort(byStatus)} {...nav} filter reviewers empty="No criticism annotated." /></Section>
       <Section title="Strengths the reviewers saw"><PointList points={points.filter(x => x.strength).sort(byWeight)} {...nav} empty="No strength annotated." /></Section>
       <Section title="Where each reviewer stands" hint={STANCE_HINT}><StanceTable paper={paper} meta={false} /></Section>
@@ -223,7 +225,7 @@ function StanceTable({ paper, meta, mine }: { paper: Paper; meta: boolean; mine?
   );
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return <section className="sec"><h2>{title}</h2>{hint && <p className="muted hint">{hint}</p>}{children}</section>;
 }
 
@@ -242,11 +244,11 @@ function MetaText({ paper, onText, onGraph }: Nav) {
 }
 const none = () => null;
 
-function Txt({ text, paper }: { text: string } & Nav) {
+export function Txt({ text, paper }: { text: string } & Nav) {
   return <TaggedText text={text} tid="" g={graphIndex(paper)} score={none} aspect={none} onOpen={none} />;
 }
 
-function Links({ id, onText, onGraph }: { id: string } & Nav) {
+export function Links({ id, onText, onGraph }: { id: string } & Nav) {
   return (
     <span className="links">
       <button className="link-btn" onClick={() => onText(id)}>in the discussion</button>
