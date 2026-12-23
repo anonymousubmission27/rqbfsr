@@ -1,0 +1,53 @@
+# Rebuttal Viewer
+
+A static site to read the peer-review discussions of ICLR 2025, 2026 and 2027 from five perspectives: external viewer,
+author, reviewer, meta-reviewer (the area chair, who writes the meta-review) and program chair (who decides). Every perspective opens on a replay of the discussion, turn by turn, next
+to its argument graphs: the external viewer reads it from outside, the others in the first person (as one reviewer or all of
+them, the authors reply to "you"). Arguments, strengths and relations were annotated automatically by Qwen2.5-32B and can be wrong.
+
+    npm ci
+    npm run dev        # local server
+    npm run build      # static site in dist/
+
+## Publish on GitHub Pages
+
+This folder is the root of the repository. In Settings → Pages choose "GitHub Actions" as the source: every push to `main`
+runs `.github/workflows/deploy.yml`, which builds and publishes the site. All paths are relative, so the repository can
+have any name.
+
+## Data
+
+`public/data/<year>/` (about 137 MB in total) belongs in the repository: `index.json` is the list used by the search,
+`p/<id>.bin` is one paper (gzipped JSON). If the number of papers changes, update `PAPERS` in `src/components/VenuePage.tsx`.
+
+Names of authors and public commenters, email addresses and personal accounts are hidden. OpenReview IDs, which are
+already anonymous, and the names of third parties in citations are kept.
+
+## The two graphs
+
+The site shows the graphs of the evaluation, never linked to each other:
+
+- the graph of the reviewers: one thread per reviewer, with the authors' replies and the reviewer's own soundness,
+  presentation and contribution. The authors' general comments are in the discussion, not in the graph;
+- the graph of the meta-review: its arguments and its own three criteria.
+
+Every argument starts at its annotated strength and every criterion at 0.5; the DReLU semantics (δsum, γ 1, ε 0.01) gives
+the final values. The stance of a thread is 0.4 soundness + 0.2 presentation + 0.4 contribution. Acceptance is half the
+mean stance of the reviewers and half the stance of the meta-review; from 0.5 up the predicted outcome is Accept. The replay shows all
+the reviewers and the meta-review together, the reviewers in parallel and one turn at a time (consecutive messages of the same side
+are one turn), and solves the graph again after each turn (one thread can also be replayed alone). Nobody declared these values: they are computed from the annotations.
+
+## Pages of a perspective
+
+Replay, Overview (the paper in one page: scores, stances, criticisms and their status) and Discussion (the full text). The Graph
+page is off for now: `GRAPH_PAGE` in `src/lib/route.ts` turns it back on.
+
+## Line of time
+
+The profile on the first page counts the messages of every day: `python3 scripts/activity.py` rewrites
+`src/lib/activity.json` from `public/data`.
+
+## Colours
+
+Green is always support and red is always attack. After a semantics is computed ("Reasoning"), the nodes also go from red
+(strength 0) to green (strength 1). The rest of the interface is blue.

@@ -1,0 +1,30 @@
+{
+  "name": "rebuttal-viewer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Viewer of the segmented peer-review discussions and of their argument graphs (React + Vite + TypeScript).",
+  "scripts": {
+    "activity": "python3 scripts/activity.py",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans": "^5.3.1",
+    "cytoscape": "3.30.2",
+    "katex": "0.16.11",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/cytoscape": "3.21.8",
+    "@types/katex": "0.16.7",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "typescript": "5.6.3",
+    "vite": "5.4.11"
+  }
+}
