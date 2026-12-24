@@ -23,8 +23,8 @@
   --brand: #13478c;
   --brand-ink: #13478c;
   --canvas: #ffffff;
-  --accept: #1a66b8;
-  --accept-soft: #e2eefb;
+  --accept: #1a7f4b;
+  --accept-soft: #dff3e7;
   --reject: #b3312c;
   --reject-soft: #f8e4e2;
   --warn: #8a5d12;
@@ -77,8 +77,8 @@
     --brand: #103c78;
   --brand-ink: #8fc0f3;
     --canvas: #19202a;
-    --accept: #6cabf0;
-    --accept-soft: #1a304b;
+    --accept: #5ccb8f;
+    --accept-soft: #17362a;
     --reject: #f0817a;
     --reject-soft: #3f2224;
     --warn: #e6bd62;
@@ -130,8 +130,8 @@
   --brand: #103c78;
   --brand-ink: #8fc0f3;
   --canvas: #19202a;
-  --accept: #6cabf0;
-  --accept-soft: #1a304b;
+  --accept: #5ccb8f;
+  --accept-soft: #17362a;
   --reject: #f0817a;
   --reject-soft: #3f2224;
   --warn: #e6bd62;
@@ -326,10 +326,11 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 
 /* argumentative components: the pieces of one component light up together */
 .hl .ac { border-radius: 2px; padding: 1px 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.hl .ac.a { background: var(--ac-a); box-shadow: inset 0 -1.5px 0 var(--ac-a-edge); }
-.hl .ac.b { background: var(--ac-b); box-shadow: inset 0 -1.5px 0 var(--ac-b-edge); }
+.hl .ac { --who: var(--line-strong); background: color-mix(in srgb, var(--who) 15%, transparent); box-shadow: inset 0 -1.5px 0 var(--who); }
+.hl .ac.b { background: color-mix(in srgb, var(--who) 27%, transparent); }
+.hl .ac.by-rev { --who: var(--ac-a-edge); } .hl .ac.by-auth { --who: var(--ac-b-edge); } .hl .ac.by-meta { --who: var(--mean); }
 .hl .ac.linked { cursor: pointer; } .hl .linked.still { cursor: auto; }
-.hl .ac.linked.hov { background: var(--ac-focus); }
+.hl .ac.linked.hov { background: color-mix(in srgb, var(--who) 55%, transparent); }
 .ac-id, .sdot { display: none; }
 .show-ids.hl .ac-id { display: inline-block; font: 600 10px/14px "Noto Sans Mono", ui-monospace, monospace; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 2px; padding: 0 3px; margin-right: 3px; vertical-align: 1px; }
 .hl .sdot { display: inline-block; min-width: 26px; margin-left: 4px; padding: 0 4px; border-radius: 2px; border: 1px solid var(--line-strong); background: var(--panel); font: 600 10px/14px "Noto Sans Mono", ui-monospace, monospace; text-align: center; vertical-align: 1px; }

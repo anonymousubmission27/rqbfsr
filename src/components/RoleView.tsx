@@ -5,6 +5,7 @@ import { formOf, prettySignature, ratingScale, scoreNumber } from "../lib/forum"
 import { evaluate, judgement } from "../lib/evaluation";
 import { ASPECTS, REVIEWERS_MEAN, criterionId, graphIndex, ownerOf, reviewThreads } from "../lib/model";
 import type { Role } from "../lib/roles";
+import { semColor } from "../lib/semantics";
 import type { Paper, Thread } from "../lib/types";
 import { Covered } from "./PaperPage";
 import Ring from "./Ring";
@@ -37,8 +38,8 @@ export default function RoleView(p: Props) {
   return (
     <div className="role-view">
       <div className="role-head">
-        <h1 className="page-title">{p.paper.title}</h1>
         <Ring paper={p.paper} role={p.role} reviewer={p.reviewer} />
+        <h1 className="page-title">{p.paper.title}</h1>
       </div>
       <V {...p} points={d.points} metaPoints={d.meta} />
       <p className="muted footnote">Arguments, strengths and relations were annotated by Qwen2.5-32B. The status of a criticism is read from those relations: it is not something the reviewer declared.</p>
@@ -209,7 +210,7 @@ function StanceTable({ paper, meta, mine }: { paper: Paper; meta: boolean; mine?
     <tr key={key} className={cls}>
       <td>{name}</td>
       {ASPECTS.map(a => <td key={a} className="r">{crit ? n2(crit(a)) : ""}</td>)}
-      <td className="wide"><span className="level"><span className="track" aria-hidden="true">{stance != null && <span style={{ width: `${100 * stance}%` }} />}</span><b>{n2(stance)}</b></span></td>
+      <td className="wide"><span className="level"><span className="track" aria-hidden="true">{stance != null && <span style={{ width: `${100 * stance}%`, background: semColor(stance).bg }} />}</span><b>{n2(stance)}</b></span></td>
     </tr>
   );
   return (
@@ -257,6 +258,12 @@ export function Links({ id, onText, onGraph }: { id: string } & Nav) {
   );
 }
 
+/** A rating as in the list of the papers: from red (lowest of the scale) to green. */
+function RatingTile({ v, min, max }: { v: number | null; min: number; max: number }) {
+  const c = v == null ? null : semColor((v - min) / (max - min));
+  return <b className="rating-tile" style={c ? { background: c.bg, color: c.ink } : undefined}>{v ?? "–"}</b>;
+}
+
 function ReviewerTable({ paper, points }: { paper: Paper; points: Point[] }) {
   const reviews = reviewThreads(paper);
   const cols = formOf(paper).filter(s => reviews.some(t => t.messages[0].review_scores?.[s.key] != null));
@@ -269,7 +276,7 @@ function ReviewerTable({ paper, points }: { paper: Paper; points: Point[] }) {
         const mine = points.filter(x => x.thread.i === t.i), weak = mine.filter(x => !x.strength);
         return (
           <tr key={t.i}><td>{who(t)}</td>
-            {order.map(c => <td key={c.key} className="r">{c.key === "rating" ? <b>{scoreNumber(t.messages[0].review_scores?.[c.key]) ?? "–"}</b> : scoreNumber(t.messages[0].review_scores?.[c.key]) ?? "–"}</td>)}
+            {order.map(c => <td key={c.key} className="r">{c.key === "rating" ? <RatingTile v={scoreNumber(t.messages[0].review_scores?.[c.key])} min={c.min} max={c.max} /> : scoreNumber(t.messages[0].review_scores?.[c.key]) ?? "–"}</td>)}
             <td className="r">{mine.length - weak.length}</td><td className="r">{weak.length}</td>
             <td className="r">{weak.filter(x => x.status === "contested").length}</td><td className="r">{weak.filter(x => x.status === "open").length}</td></tr>
         );

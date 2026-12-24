@@ -81,7 +81,7 @@ function Ring({ paper, role = null, reviewer = null, labels = false, decided = f
   const chair = role === "chair" && labels, all = !chair && (role == null || role === "external" || role === "chair");
   const lit = (thread: number | "META") => !chair && (all || (role === "meta" ? thread === "META" : thread !== "META" && (role !== "reviewer" || reviewer == null || thread === reviewer)));
   const dim = (on: boolean) => (on ? "" : " dim");
-  const [value, what] = all ? [v.Acceptance, "acceptance"]
+  const [value, what] = all ? [v.Acceptance, "predicted"]
     : role === "meta" ? [v[stanceId(META)], "meta-review"]
     : role === "reviewer" && reviewer != null ? [v[stanceId(owner.get(reviewer) ?? "")], "this reviewer"]
     : [v[REVIEWERS_MEAN], "reviewers"];
@@ -90,7 +90,7 @@ function Ring({ paper, role = null, reviewer = null, labels = false, decided = f
   const outcome = chair && !decided ? "" : yes ? " yes" : " no";
   return (
     <svg className={`ring ${className}`} viewBox={`${-R - pad} ${-R - pad} ${2 * (R + pad)} ${2 * (R + pad)}`} role="img"
-      aria-label={`The graphs of the paper as a ring: ${dots.filter(d => d.side !== "asp").length} arguments, ${chords.length} relations${labels && value != null ? `; ${`${outcomeWord(yes)}, ${decided ? "final decision" : `${what} ${value.toFixed(2)}`}`}` : ""}`}>
+      aria-label={`The graphs of the paper as a ring: ${dots.filter(d => d.side !== "asp").length} arguments, ${chords.length} relations${value != null ? `; ${`${outcomeWord(yes)}, ${decided ? "final decision" : `${what} ${value.toFixed(2)}`}`}` : ""}`}>
       {labels && <circle r={CHAIR} className={`ring-disc${chair ? outcome : ""}`} />}
       <g fill="none">{chords.map((c, i) => <path key={i} d={c.d} className={`chord ${c.l}${dim(lit(c.thread) && (role !== "author" || c.auth))}`} />)}</g>
       {arcs.map(x => <path key={x.key} d={x.d} className={`arc ${x.side}${dim(lit(x.thread))}`} />)}
@@ -106,7 +106,7 @@ function Ring({ paper, role = null, reviewer = null, labels = false, decided = f
         <path id={name} className="on" d={arcPath(-NAME, NAME, CHAIR - 3)} />
         <text textAnchor="middle"><textPath href={`#${name}`} startOffset="50%">Program chair</textPath></text>
       </g>}
-      {labels && (chair && !decided
+      {(chair && !decided
         ? <><text className="ring-value" textAnchor="middle" y={4}>?</text><text className="ring-what" textAnchor="middle" y={17}>your decision</text></>
         : value != null && <><text className={`ring-value${yes ? " yes" : " no"}`} textAnchor="middle" y={4}>{outcomeWord(yes)}</text><text className="ring-what" textAnchor="middle" y={17}>{decided ? "final decision" : `${what} ${value.toFixed(2)}`}</text></>)}
     </svg>

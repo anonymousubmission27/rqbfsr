@@ -47,11 +47,14 @@ export default function VenuePage() {
         <figure className="home-ring">
           <div className="ring-box">{paper && <Ring paper={paper} role={role.id} reviewer={role.id === "reviewer" ? paper.threads.find(t => t.review)?.i ?? null : null} labels decided={role.id === "chair"} />}</div>
           <div className="ring-roles" role="group" aria-label="Perspective shown in the ring">
-            {ROLES.map((r, i) => <button key={r.id} aria-pressed={i === k} onClick={() => pick(i)} onMouseEnter={() => pick(i)}>{r.name}</button>)}
+            {ROLES.map((r, i) => <button key={r.id} aria-pressed={i === k} onClick={() => pick(i)} onMouseEnter={() => pick(i)} data-name={r.name}>{r.name}</button>)}
           </div>
           <figcaption>
-            <b>{role.short[0].toUpperCase() + role.short.slice(1)}.</b>{" "}
-            {paper && role.id === "chair" ? <>The dashed circle goes around every thread: the program chair reads them all, then decides. In the middle, the decision of the venue.</> : paper && <>One sector per reviewer, with the authors' replies, and one for the meta-review: separate graphs of arguments joined by <span className="sup">support</span> or <span className="att">attack</span>. In the middle, the outcome they predict.</>}
+            {/* all of them in the same place, one visible: the longest keeps the room, and the page never moves */}
+            {ROLES.map(r => <span key={r.id} className={r === role ? "on" : undefined} aria-hidden={r !== role}>
+            <b>{r.short[0].toUpperCase() + r.short.slice(1)}.</b>{" "}
+            {r.id === "chair" ? <>The dashed circle goes around every thread: the program chair reads them all, then decides. In the middle, the decision of the venue.</> : <>One sector per reviewer, with the authors' replies, and one for the meta-review: separate graphs of arguments joined by <span className="sup">support</span> or <span className="att">attack</span>. In the middle, the outcome they predict.</>}
+            </span>)}
           </figcaption>
         </figure>
       </div>

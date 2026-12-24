@@ -6,6 +6,7 @@ import { GRAPH_PAGE, go, hrefOf, onRouteClick, type Route, type View, type Year 
 import type { Role } from "../lib/roles";
 import type { Paper } from "../lib/types";
 import ErrorBoundary from "./ErrorBoundary";
+import RoleIcon from "./RoleIcon";
 import ReplayView from "./ReplayView";
 import RoleView from "./RoleView";
 import TextView from "./TextView";
@@ -45,8 +46,8 @@ export default function PaperPage({ route, year, role, paper, dark }: { route: R
       <div className="paper-bar">
         <div className="role-tabs" role="group" aria-label="Perspective">
           {ROLES.filter(r => r.id !== "meta" || paper.metareview).map(r => (
-            <a key={r.id} href={hrefOf({ ...here, role: r.id, reviewer: null, view: route.view })} aria-current={r.id === role ? "true" : undefined}>
-              <span className={`role-key ${r.swatch}`} aria-hidden="true" />{r.name}
+            <a key={r.id} className={r.swatch} href={hrefOf({ ...here, role: r.id, reviewer: null, view: route.view })} aria-current={r.id === role ? "true" : undefined}>
+              <RoleIcon role={r} />{r.name}
             </a>
           ))}
         </div>

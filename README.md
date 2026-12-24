@@ -52,3 +52,5 @@ The profile on the first page counts the messages of every day: `python3 scripts
 
 Green is always support and red is always attack. After a semantics is computed ("Reasoning"), the nodes also go from red
 (strength 0) to green (strength 1). The rest of the interface is blue.
+Accept is always green and Reject always red. In the text, an argument is highlighted in the colour of who writes it (reviewer
+yellow, authors light blue, meta-review violet, grey if it is not in the graph), in two tints that alternate.

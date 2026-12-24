@@ -33,7 +33,7 @@ interface Ctx {
 }
 
 /**
- * Text of a message with its argumentative components highlighted (alternating tints) and linked to the graph.
+ * Text of a message with its argumentative components highlighted (in the colour of who writes, in two alternating tints) and linked to the graph.
  * With markdown, a component crossing paragraphs or list items is drawn as several pieces that highlight together.
  */
 function TaggedText({ text, tid, g, score, aspect, onOpen, openTo = "open in the graph", markdown = true }: Props) {
@@ -218,7 +218,8 @@ function tex(src: string, display: boolean): string | null {
 function AcPiece({ ac, s, e, text, c, children }: { ac: string; s: number; e: number; text: string; c: Ctx; children?: ReactNode }) {
   const nid = nodeId(c.tid, ac);
   const n = c.g.node[nid];
-  const tint = Number(ac.slice(2)) % 2 ? "a" : "b";
+  // the colour says whose argument it is, as everywhere on the site; two tints of it tell neighbours apart
+  const tint = `${Number(ac.slice(2)) % 2 ? "a" : "b"}${n ? ` by-${n.kind}` : ""}`;
   const isFirst = c.first.get(ac) === s;
   const isLast = (c.last.get(ac) ?? -1) >= s && (c.last.get(ac) ?? -1) < e;
   if (!n) {

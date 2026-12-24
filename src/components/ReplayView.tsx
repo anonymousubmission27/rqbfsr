@@ -1,6 +1,7 @@
-import { type ReactNode, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { type ReactNode, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { fmtDate, prettySignature, ratingScale } from "../lib/forum";
 import { EVAL_SEMANTICS } from "../lib/evaluation";
+import { splitFields } from "../lib/markdown";
 import { ASPECTS, REL, STANCE_WEIGHT, countAC, graphIndex, reviewThreads, shortScore } from "../lib/model";
 import { metaThread, overallOf, type Overall, type OverallStep, type Replay, type ReplayEdge, type ReplayNode } from "../lib/replay";
 import type { Role } from "../lib/roles";
@@ -35,6 +36,11 @@ const turnName = (o: Overall, i: number, me: Side | null) => {
   if (me === "rev") return i === 0 ? `Your review${s}` : `Your follow-up${s}`;
   if (me === "auth") return i === 0 ? `Review${s} of your paper` : `The reviewer${s} ${one ? "answers" : "answer"} you`;
   return i === 0 ? `Review${s}` : `Follow-up${s} of the reviewer${s}`;
+};
+/** The same in a word or two, under the line of time. */
+const shortTurn = (o: Overall, i: number, me: Side | null) => {
+  const { side } = o.steps[i];
+  return side === "decision" ? "Decision" : side === "meta" ? "Meta-review" : me === side ? "You" : side === "auth" ? "Authors" : i === 0 ? `Review${o.cols.length === 1 ? "" : "s"}` : `Reviewer${o.cols.length === 1 ? "" : "s"}`;
 };
 const change = (v: number, was: number) => (Math.abs(v - was) < 0.005 ? "" : v > was ? " up" : " down");
 const arrow = (v: number, was: number) => (Math.abs(v - was) < 0.005 ? "" : ` ${v > was ? "▲" : "▼"} ${n2(Math.abs(v - was))}`);
@@ -169,7 +175,12 @@ function Player({ paper, o, onReveal }: { paper: Paper; o: Overall; onReveal: ()
                     {turn.ms.map(m => (
                       <div key={m.tid} className="hl">
                         {turn.ms.length > 1 && <p className="msg-date">{fmtDate(m.date)}</p>}
-                        <TaggedText text={m.text} tid={m.tid} g={g} score={none} aspect={none} onOpen={show} openTo="show it in the graph" />
+                        {splitFields(m.text).map((f, j) => (
+                          <div key={j} className="msg-field">
+                            {f.label && <strong className="field-name">{f.label}</strong>}
+                            <TaggedText text={f.text} tid={m.tid} g={g} score={none} aspect={none} onOpen={show} openTo="show it in the graph" />
+                          </div>
+                        ))}
                       </div>
                     ))}
                   </TurnCard>
@@ -277,7 +288,7 @@ function Head({ o, at, children }: { o: Overall; at: number; children?: ReactNod
 }
 
 /** LINK: room for the lines from the graphs to the node on top. */
-const LINK = 26, TANK = { y: 84, h: 38 }, HEAD_H = LINK + TANK.y + TANK.h + 6, GAP = 10, FRAME = 26, PAD = 7;
+const LINK = 26, TANK = { y: 92, h: 36 }, HEAD_H = LINK + TANK.y + TANK.h + 2, GAP = 10, FRAME = 26, PAD = 7;
 /** One thread alone: height of the lines to the three criteria, and of their boxes. */
 const ALONE = { link: 64, box: 54 };
 interface Row { col: number; step: number; y: number; h: number }
@@ -374,21 +385,21 @@ function Stage({ o, at, focus, onFocus, onPick }: { o: Overall; at: number; focu
             const { tw } = L, stance = now?.stance ?? 0;
             return (
               <g key={r.thread.i} transform={`translate(${L.x[c]} 0)`} className={`col${k < 0 ? " later" : ""}${s.cols.includes(c) ? " cur" : ""}`}>
-                <rect className="col-bg" x={0.5} y={24} width={L.cw - 1} height={HEAD_H} />
+                <rect className="col-bg" x={0.5} y={24} width={L.cw - 1} height={HEAD_H} rx={6} />
                 <text className="st-name" x={PAD} y={40}>{L.cw < 175 ? nameOf(r).replace(/^Reviewer /, "") : nameOf(r)}</text>
                 {now && <text className={`st-val${change(now.stance, was!.stance)}`} x={L.cw - PAD} y={40} textAnchor="end">{n2(now.stance)}</text>}
                 {k >= 0 && !r.counted && <text x={L.cw - PAD} y={40} textAnchor="end"><title>The review has no annotated argument: it does not count in the mean</title>not counted</text>}
-                <rect className="tank-bg" x={PAD} y={46} width={L.cw - 2 * PAD} height={8} />
-                <rect className="level" x={PAD} y={46} width={L.cw - 2 * PAD} height={8} style={{ transform: `scaleX(${stance})`, transformOrigin: `${PAD}px 0`, fill: semColor(stance).bg }} />
+                <rect className="tank-bg" x={PAD} y={46} width={L.cw - 2 * PAD} height={8} rx={2} />
+                <rect className="level" x={PAD} y={46} width={L.cw - 2 * PAD} height={8} rx={2} style={{ transform: `scaleX(${stance})`, transformOrigin: `${PAD}px 0`, fill: semColor(stance).bg }} />
                 <line className="half" x1={L.cw / 2} x2={L.cw / 2} y1={44} y2={56} />
                 {ASPECTS.map((a, j) => {
                   const v = now?.criteria[a] ?? 0.5;
                   return (
                     <g key={a} transform={`translate(${L.crit[c][j] - L.x[c] - tw / 2} ${TANK.y})`} className={near && c === focusCol && !near.has(a) ? "faint" : undefined}>
-                      <text x={0} y={-16}>{tw < 82 ? SHORT[a] : a}</text>
-                      <text className={`st-val small${now ? change(v, was!.criteria[a]) : ""}`} x={0} y={-4}>{now ? n2(v) : "–"}</text>
-                      <rect className="tank-bg" width={tw} height={TANK.h} />
-                      {now && <rect className="level" width={tw} height={TANK.h} style={{ transform: `scaleY(${v})`, transformOrigin: `0 ${TANK.h}px`, fill: semColor(v).bg }} />}
+                      <text x={0} y={-19}>{tw < 82 ? SHORT[a] : a}</text>
+                      <text className={`st-val small${now ? change(v, was!.criteria[a]) : ""}`} x={0} y={-5}>{now ? n2(v) : "–"}</text>
+                      <rect className="tank-bg" width={tw} height={TANK.h} rx={2} />
+                      {now && <rect className="level" width={tw} height={TANK.h} rx={2} style={{ transform: `scaleY(${v})`, transformOrigin: `0 ${TANK.h}px`, fill: semColor(v).bg }} />}
                       <line className="half" x1={0} x2={tw} y1={TANK.h / 2} y2={TANK.h / 2} />
                     </g>
                   );
@@ -414,7 +425,7 @@ function Stage({ o, at, focus, onFocus, onPick }: { o: Overall; at: number; focu
             };
             return (
               <g key={r.thread.i} className={`col${k < 0 ? " later" : ""}${s.cols.includes(c) ? " cur" : ""}`}>
-                {!alone && <rect className="col-bg" x={L.x[c] + 0.5} y={-4} width={L.cw - 1} height={L.h + 3} />}
+                {!alone && <rect className="col-bg" x={L.x[c] + 0.5} y={-10} width={L.cw - 1} height={L.h + 9} rx={6} />}
                 <g fill="none">{r.edges.filter(e => e.step <= k).map(wire)}</g>
                 {L.rows.filter(x => x.col === c).map(x => (
                   <rect key={x.step} className={`band ${sideOf(r, r.steps[x.step].ms[0])}${x.step > k ? " later" : ""}`} x={L.x[c] + PAD} y={x.y} width={4} height={x.h} rx={2}>
@@ -540,17 +551,26 @@ function Timeline({ o, at, onJump }: { o: Overall; at: number; onJump: (i: numbe
   const me = useContext(Me);
   const n = o.steps.length, H = 58, what = o.cols.length > 1 ? "Acceptance" : "Stance";
   const x = (i: number) => (n > 1 ? 2 + 96 * i / (n - 1) : 50), y = (v: number) => 8 + (H - 16) * (1 - v);
+  const seen = o.steps.slice(0, at + 1).map((s, i) => `${x(i)},${y(s.acceptance)}`).join(" "), clip = useId();
   return (
-    <div className="timeline" style={{ height: H }} role="group" aria-label={`${what} after each turn`}>
-      <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true">
+    <div className={`timeline${n > 9 ? " crowded" : ""}`} style={{ height: H + 16 }} role="group" aria-label={`${what} after each turn`}>
+      <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true" style={{ height: H }}>
+        {/* green over the threshold, red under it: on which side the outcome is, and by how much */}
+        {([["s", 0], ["a", y(0.5)]] as const).map(([k, top]) => (
+          <g key={k}>
+            <clipPath id={`${clip}${k}`}><rect x={0} y={top} width={100} height={H / 2} /></clipPath>
+            <polygon className={`area ${k}`} clipPath={`url(#${clip}${k})`} points={`${x(0)},${y(0.5)} ${seen} ${x(at)},${y(0.5)}`} />
+          </g>
+        ))}
         <line className="half" x1={0} x2={100} y1={y(0.5)} y2={y(0.5)} />
-        <polyline points={o.steps.slice(0, at + 1).map((s, i) => `${x(i)},${y(s.acceptance)}`).join(" ")} />
+        <polyline points={seen} />
       </svg>
       {o.steps.map((s, i) => (
         <button key={i} className={`tick ${s.side}${i > at ? " later" : ""}`} aria-current={i === at ? "step" : undefined}
           style={{ left: `${x(i)}%`, top: i > at ? y(0.5) : y(s.acceptance) }} onClick={() => onJump(i)}
           aria-label={`Turn ${i + 1}: ${turnName(o, i, me)}`} title={`${i + 1}. ${turnName(o, i, me)}${i <= at ? ` · ${what} ${n2(s.acceptance)}` : ""}`} />
       ))}
+      {o.steps.map((_, i) => <span key={i} className={`tick-name${i === at ? " now" : i > at ? " later" : ""}`} style={{ left: `${x(i)}%` }} aria-hidden="true">{shortTurn(o, i, me)}</span>)}
     </div>
   );
 }
