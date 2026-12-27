@@ -9,6 +9,7 @@ import { semColor } from "../lib/semantics";
 import type { Paper, Thread } from "../lib/types";
 import { Covered } from "./PaperPage";
 import Ring from "./Ring";
+import SourceNote from "./SourceNote";
 import TaggedText from "./TaggedText";
 import WhySection from "./WhySection";
 
@@ -43,6 +44,7 @@ export default function RoleView(p: Props) {
       </div>
       <V {...p} points={d.points} metaPoints={d.meta} />
       <p className="muted footnote">Arguments, strengths and relations were annotated by Qwen2.5-32B. The status of a criticism is read from those relations: it is not something the reviewer declared.</p>
+      <SourceNote id={p.paper.paper_id} />
     </div>
   );
 }

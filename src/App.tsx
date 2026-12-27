@@ -65,14 +65,14 @@ export default function App() {
   const { year, paper: pid, role } = route;
   const paper = useLoad<Paper>(year && pid ? `${year}/${pid}` : null, () => loadPaper(year!, pid!));
   useEffect(() => {
-    document.title = [role && roleInfo(role).name, pid && paper.value?.title, year && `ICLR ${year}`, "Rebuttal Viewer"].filter(Boolean).join(" · ");
+    document.title = [role && roleInfo(role).name, pid && paper.value?.title, year && `ICLR ${year}`, "Rebuttal Tool"].filter(Boolean).join(" · ");
   }, [year, pid, role, paper.value]);
 
   const next: Theme = dark ? "light" : "dark";
   return (
     <div className="shell">
       <header className="topbar">
-        <a className="brand" href={hrefOf({})}>Rebuttal Viewer</a>
+        <a className="brand" href={hrefOf({})}>Rebuttal Tool</a>
         <nav className="crumbs" aria-label="Path">
           {year && <a href={hrefOf({ year })} aria-current={!pid ? "page" : undefined}>ICLR {year}</a>}
           {year && pid && <a className="crumb-paper" href={hrefOf({ year, paper: pid })} aria-current={!role ? "page" : undefined}

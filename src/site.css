@@ -63,7 +63,7 @@
 .year-name small { display: block; font-size: 13px; font-weight: 600; letter-spacing: 0; } .years .on .year-name { color: var(--accent-deep); }
 .year-n { font-size: 13.5px; color: var(--muted); } .years .on .year-n { color: var(--accent); } .years a:hover .year-n { text-decoration: underline; }
 .year-n::after { content: "→"; display: inline-block; margin-left: 6px; opacity: 0; transform: translateX(-4px); transition: opacity .3s, transform .3s; } .years .on .year-n::after { opacity: 1; transform: none; }
-.years-key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 22px 0 0; font-size: 12.5px; color: var(--muted); }
+.years-key { display: flex; flex-wrap: wrap; gap: 2px 11px; margin: 22px 0 0; font-size: 12.5px; color: var(--muted); }
 .k::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; } .k.rev::before { background: var(--ac-a-edge); } .k.auth::before { background: var(--ac-b-edge); } .k.meta::before { background: var(--mean); }
 .home-ring { margin: 0; }
 .ring-box { aspect-ratio: 1; max-width: 500px; margin: 0 auto; }
@@ -221,6 +221,13 @@ a.role-name::after { content: ""; position: absolute; inset: 0; }
 .linked .text { font-size: 13.5px; line-height: 1.5; }
 .covered { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 16px; background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: 3px; margin: 12px 0; }
 .footnote { margin-top: 48px; font-size: 12.5px; max-width: 80ch; }
+/* source, license and removal of the texts */
+.source-note { font-size: 12.5px; max-width: 110ch; margin: 28px 0 0; }
+.footnote + .source-note { margin-top: 10px; max-width: 80ch; }
+.roles-page .source-note { max-width: none; }
+.source-note a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.home-note:has(+ .source-note) { padding-bottom: 8px; }
+.home-note + .source-note { max-width: 1220px; margin: 0 auto; padding: 0 32px 40px; }
 
 /* replay */
 .replay { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 20px 8px; }
@@ -244,7 +251,7 @@ a.role-name::after { content: ""; position: absolute; inset: 0; }
 .replay-me { margin: 0; font-size: 13px; color: var(--muted); } .replay-me b { color: var(--ink); } .replay-me .btn { margin-left: 8px; }
 .msg .hl { padding: 0 14px 12px; } .msg-field + .msg-field { margin-top: 10px; } .msg-field > .field-name { display: block; font-size: 13px; }
 .stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--panel); }
-.stage-box { flex: 1; min-height: 0; overflow: auto hidden; }
+.stage-box { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .stage-top { position: sticky; top: 0; z-index: 2; background: var(--panel); }
 .acc-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px 14px; padding: 10px 12px 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .acc-head p { margin: 0; } .acc-head p b { color: var(--ink); } .acc-end { text-align: right; font-size: 13px; }
@@ -320,8 +327,17 @@ a.role-name::after { content: ""; position: absolute; inset: 0; }
   .replay *, .ring *, .years { animation: none !important; transition: none !important; }
 }
 
-@media (max-width: 1100px) { .paper-screen.fill { display: block; overflow-y: auto; } }
+/* a low window, as on a small laptop: the room goes to the graphs (LOW in ReplayView.tsx) */
+@media (max-height: 780px) and (min-width: 961px) {
+  .replay { padding-block: 8px; } .replay-bar { margin-bottom: 8px; }
+  .acc-head { padding-top: 6px; } .outcome-node { padding: 2px 18px 11px; } .outcome-node > b { font-size: 18px; } .outcome-node > span { font-size: 12.5px; } .acc-bar { bottom: 5px; }
+  /* always as high, or the graphs would move with every turn; the stances are at the top of the columns, too */
+  .stage-cap { height: 74px; padding: 6px 14px; } .stances-now { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .transport { padding-block: 4px; } .play { width: 38px; height: 38px; } .msg-start { max-height: 150px; mask-image: linear-gradient(#000 95px, transparent 150px); }
+}
+@media (max-width: 1240px) and (min-width: 961px) { .cap-key { gap: 0 12px; font-size: 11.5px; } .cap-key .grad { width: 40px; } .replay-body { grid-template-columns: minmax(280px, 1.6fr) minmax(0, 3.4fr); } }
 @media (max-width: 960px) {
+  .paper-screen.fill { display: block; overflow-y: auto; }
   .home, .roles-body { grid-template-columns: minmax(0, 1fr); }
   .home h1 { max-width: none; }
   .roles-ring .ring { width: min(100%, 420px); }

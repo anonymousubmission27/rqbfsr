@@ -44,6 +44,17 @@ const shortTurn = (o: Overall, i: number, me: Side | null) => {
 };
 const change = (v: number, was: number) => (Math.abs(v - was) < 0.005 ? "" : v > was ? " up" : " down");
 const arrow = (v: number, was: number) => (Math.abs(v - was) < 0.005 ? "" : ` ${v > was ? "▲" : "▼"} ${n2(Math.abs(v - was))}`);
+/** A low window, as on a small laptop: everything around the graphs gets thinner (see also site.css). */
+const LOW = "(max-height: 780px) and (min-width: 961px)";
+function useLow(): boolean {
+  const [low, setLow] = useState(() => matchMedia(LOW).matches);
+  useEffect(() => {
+    const mq = matchMedia(LOW), on = () => setLow(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return low;
+}
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -291,6 +302,8 @@ function Head({ o, at, children }: { o: Overall; at: number; children?: ReactNod
 const LINK = 26, TANK = { y: 92, h: 36 }, HEAD_H = LINK + TANK.y + TANK.h + 2, GAP = 10, FRAME = 26, PAD = 7;
 /** One thread alone: height of the lines to the three criteria, and of their boxes. */
 const ALONE = { link: 64, box: 54 };
+/** The smallest cell of a dot, and the smallest room for the lines between two bands. */
+const CELL = { all: 9.5, alone: 22 }, BAND_GAP = 24;
 interface Row { col: number; step: number; y: number; h: number }
 /** crit: the middle of the three criteria of every column; side: room for the names of the turns (one thread alone) */
 interface Layout { crit: number[][]; tw: number; side: number; w: number; h: number; cw: number; x: number[]; pos: Map<string, [number, number]>; rows: Row[]; r: number }
@@ -298,7 +311,7 @@ interface Layout { crit: number[][]; tw: number; side: number; w: number; h: num
 /**
  * A sketch of the graphs: one column per thread, one band of dots per turn, with room for the lines between the bands.
  * The bands of the same turn are level in every column. Everything is placed from the start, so nothing moves when a turn
- * arrives, and it always fits the height.
+ * arrives. It fits the height as long as the dots stay readable (CELL); beyond that it is taller, and scrolls.
  */
 function layoutOf(o: Overall, width: number, h: number): Layout {
   const n = o.cols.length, metaApart = n > 1 && isMeta(o.cols[n - 1]) ? FRAME - GAP : 0;
@@ -318,8 +331,9 @@ function layoutOf(o: Overall, width: number, h: number): Layout {
   const lines = () => Array.from({ length: turns }, (_, t) => Math.max(alone ? 0.5 : 0, ...bands.map(b => Math.ceil((b[t]?.length ?? 0) / per()))));
   const total = (l: number[]) => l.reduce((a, b) => a + b, 0) * c;
   const gaps = Math.max(1, lines().filter(l => l).length - 1);
-  while (c > 5 && total(lines()) + gaps * c * 1.3 > room) c -= 0.5;
-  const l = lines(), gap = Math.min(alone ? 150 : 76, (room - total(l)) / gaps), p = per(), ys: number[] = [];
+  const least = alone ? CELL.alone : CELL.all;
+  while (c > least && total(lines()) + gaps * Math.max(BAND_GAP, c * 1.3) > room) c = Math.max(least, c - 0.5);
+  const l = lines(), gap = Math.max(BAND_GAP, Math.min(alone ? 150 : 76, (room - total(l)) / gaps)), p = per(), ys: number[] = [];
   l.reduce((y, k) => { ys.push(y); return y + (k ? k * c + gap : 0); }, top);
   const pos: Layout["pos"] = new Map(), rows: Row[] = [];
   bands.forEach((b, col) => b.forEach((list, step) => {
@@ -330,7 +344,8 @@ function layoutOf(o: Overall, width: number, h: number): Layout {
     });
     if (l[step]) rows.push({ col, step, y: ys[step], h: Math.max(0.5, Math.ceil(list.length / p)) * c });
   }));
-  return { crit, tw, side, w, h, cw, x, pos, rows, r: c * 0.38 };
+  const need = Math.ceil(top + total(l) + gap * (l.filter(k => k).length - 1) + (alone ? 20 : 12));
+  return { crit, tw, side, w, h: Math.max(h, need), cw, x, pos, rows, r: c * 0.38 };
 }
 
 /** names of the criteria where there is little room */
@@ -352,11 +367,21 @@ function Stage({ o, at, focus, onFocus, onPick }: { o: Overall; at: number; focu
   const L = useMemo(() => (w && h ? layoutOf(o, w, h - headH) : null), [o, w, h, headH]);
   const me = useContext(Me), s = o.steps[at];
 
-  // on a narrow screen the columns scroll sideways: the first one that goes on with this turn is brought into view
+  // where the graphs do not fit, the turn that has just arrived is brought into view, under the criteria that stay on top
   useEffect(() => {
     const el = box.current;
-    if (el && L && s.cols.length) el.scrollTo({ left: L.x[s.cols[0]] + L.cw / 2 - el.clientWidth / 2, behavior: reduced() ? "auto" : "smooth" });
-  }, [L, s]);
+    if (!el || !L || !s.cols.length) return;
+    const now = L.rows.filter(r => s.cols.includes(r.col) && s.at[r.col] === r.step);
+    const from = Math.min(...now.map(r => r.y)), to = Math.max(...now.map(r => r.y + r.h)), view = el.clientHeight - headH;
+    el.scrollTo({ left: L.x[s.cols[0]] + L.cw / 2 - el.clientWidth / 2, top: now.length ? Math.min(from - 24, (from + to - view) / 2) : 0, behavior: reduced() ? "auto" : "smooth" });
+  }, [L, s, headH]);
+  // the argument pointed at in the text, too
+  useEffect(() => {
+    const el = box.current, p = focus && L?.pos.get(focus);
+    if (!el || !p) return;
+    const view = el.clientHeight - headH;
+    if (p[1] < el.scrollTop + 8 || p[1] > el.scrollTop + view - 8) el.scrollTo({ top: p[1] - view / 2, behavior: reduced() ? "auto" : "smooth" });
+  }, [focus, L, headH]);
 
   const near = useMemo(() => {
     if (!focus) return null;
@@ -528,7 +553,7 @@ function Caption({ o, at, focus }: { o: Overall; at: number; focus?: { r: Replay
     <div className="stage-cap">
       <b>{turnName(o, at, me)}</b>: {many(args, "argument")}, {many(rel.filter(e => e.l === "s").length, "support")} and {many(rel.filter(e => e.l === "a").length, "attack")}.
       {all.length > 1 ? (
-        <p>Stances: {all.map((x, j) => (
+        <p className="stances-now">Stances: {all.map((x, j) => (
           <span key={x.r.thread.i}>{j > 0 && " · "}{nameOf(x.r).replace(/^Reviewer /, "")} {!x.r.counted ? "not counted" : <>{x.was && Math.abs(x.was.stance - x.now.stance) >= 0.005 && `${n2(x.was.stance)} → `}<b>{n2(x.now.stance)}</b></>}</span>
         ))}</p>
       ) : (
@@ -537,9 +562,8 @@ function Caption({ o, at, focus }: { o: Overall; at: number; focus?: { r: Replay
           : moved.map(([a, d]) => `${a} ${d > 0 ? "rises" : "falls"} by ${n2(Math.abs(d))}`).join(", ") + `. ${stance} goes from ${n2(was.stance)} to ${n2(now.stance)}.`}</p>
       )}
       <p className="cap-key">
-        <span>strength 0 <i className="grad" style={{ background: SEM_GRADIENT }} /> 1</span>
-        <span>dot: an argument</span>
-        <span>bar on the left: <i className="k rev" />reviewer <i className="k auth" />authors <i className="k meta" />meta-review</span>
+        <span>dots: arguments, strength 0 <i className="grad" style={{ background: SEM_GRADIENT }} /> 1</span>
+        <span>bars: <i className="k rev" />reviewer <i className="k auth" />authors <i className="k meta" />meta-review</span>
         <span>lines: <span className="sup">support</span>, <span className="att">attack</span></span>
       </p>
     </div>
@@ -549,7 +573,7 @@ function Caption({ o, at, focus }: { o: Overall; at: number; focus?: { r: Replay
 /** The Acceptance (or the stance) after every turn: a line that draws itself, and the handle to move through the discussion. */
 function Timeline({ o, at, onJump }: { o: Overall; at: number; onJump: (i: number) => void }) {
   const me = useContext(Me);
-  const n = o.steps.length, H = 58, what = o.cols.length > 1 ? "Acceptance" : "Stance";
+  const n = o.steps.length, H = useLow() ? 40 : 58, what = o.cols.length > 1 ? "Acceptance" : "Stance";
   const x = (i: number) => (n > 1 ? 2 + 96 * i / (n - 1) : 50), y = (v: number) => 8 + (H - 16) * (1 - v);
   const seen = o.steps.slice(0, at + 1).map((s, i) => `${x(i)},${y(s.acceptance)}`).join(" "), clip = useId();
   return (

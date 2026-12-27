@@ -3,7 +3,7 @@ import type { Year } from "../lib/route";
 
 // One edition on the line of time of the first page: from 1 October to 31 January, how many messages were written each
 // day, in the colours of the ring (reviewers, authors, meta-reviews), and the day of the decisions. The numbers come from
-// scripts/activity.py; the height has the same scale in the three editions.
+// scripts/activity.py; the height is per paper, on the same scale in the three editions, which have different numbers of papers.
 
 const SIDES = ["rev", "auth", "meta"] as const;
 const W = 246, H = 100;
@@ -18,7 +18,7 @@ function smooth(v: number[]): number[] {
 }
 const layers = (y: Year) => {
   let base = data[y].rev.map(() => 0);
-  return SIDES.map(side => { const low = base, high = smooth(data[y][side]).map((x, i) => x + low[i]); base = high; return { side, low, high }; });
+  return SIDES.map(side => { const low = base, high = smooth(data[y][side]).map((x, i) => x / data[y].papers + low[i]); base = high; return { side, low, high }; });
 };
 const ALL = { "2025": layers("2025"), "2026": layers("2026"), "2027": layers("2027") };
 const TOP = Math.max(...Object.values(ALL).flatMap(l => l[2].high));

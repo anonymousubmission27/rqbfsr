@@ -9,6 +9,7 @@ import ErrorBoundary from "./ErrorBoundary";
 import RoleIcon from "./RoleIcon";
 import ReplayView from "./ReplayView";
 import RoleView from "./RoleView";
+import SourceNote from "./SourceNote";
 import TextView from "./TextView";
 
 // the graph view (with cytoscape, most of the bundle) is loaded only when it is first opened
@@ -71,6 +72,7 @@ export default function PaperPage({ route, year, role, paper, dark }: { route: R
             {covered && <Covered onReveal={() => setRevealed(true)} />}
             <TextView key={scope} paper={shownPaper} g={graphIndex(shownPaper)} scoreCol="argument" scoreCols={COLS} metaScore="argument"
               initialFilter={reviewer != null ? String(reviewer) : "all"} onOpenNode={openGraph} flash={flash} onFlashDone={clearFlash} />
+            <SourceNote id={paper.paper_id} />
           </div>
         ) : GraphView && (
           <div className="graph-page">

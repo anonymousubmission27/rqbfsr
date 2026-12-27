@@ -5,9 +5,10 @@ import { ROLES } from "../lib/roles";
 import { hrefOf, YEARS, type Year } from "../lib/route";
 import Ring from "./Ring";
 import Season from "./Season";
+import SourceNote from "./SourceNote";
 
 /** Papers of each edition in public/data, so that the first page loads no index. */
-const PAPERS: Record<Year, number> = { "2025": 2000, "2026": 2000, "2027": 1994 };
+const PAPERS: Record<Year, number> = { "2025": 2000, "2026": 2000, "2027": 4000 };
 /** A real discussion of each edition, drawn on the first page. */
 const SAMPLE: Record<Year, string> = { "2025": "vf5aUZT0Fz", "2026": "yirunib8l8", "2027": "7IjRIR4OYu" };
 const TURN_MS = 3200;
@@ -42,7 +43,7 @@ export default function VenuePage() {
               </li>
             ))}
           </ol>
-          <p className="years-key">Messages per day: <span className="k rev">reviewers</span> <span className="k auth">authors</span> <span className="k meta">meta-reviews</span> <span className="k dec">decisions</span></p>
+          <p className="years-key">Daily messages per paper: <span className="k rev">reviewers</span> <span className="k auth">authors</span> <span className="k meta">meta-reviews</span> <span className="k dec">decisions</span></p>
         </div>
         <figure className="home-ring">
           <div className="ring-box">{paper && <Ring paper={paper} role={role.id} reviewer={role.id === "reviewer" ? paper.threads.find(t => t.review)?.i ?? null : null} labels decided={role.id === "chair"} />}</div>
@@ -62,6 +63,7 @@ export default function VenuePage() {
         Arguments and relations were annotated automatically by Qwen2.5-32B and can be wrong. Names of authors and public
         commenters are hidden; the anonymous OpenReview IDs are kept. Not affiliated with ICLR or OpenReview.
       </p>
+      <SourceNote />
     </main>
   );
 }

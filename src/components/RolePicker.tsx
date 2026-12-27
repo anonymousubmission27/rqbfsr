@@ -7,6 +7,7 @@ import type { Paper } from "../lib/types";
 import Icon from "./Icon";
 import Ring from "./Ring";
 import RoleIcon from "./RoleIcon";
+import SourceNote from "./SourceNote";
 import TaggedText from "./TaggedText";
 
 const none = () => null;
@@ -66,6 +67,7 @@ export default function RolePicker({ year, paper }: { year: Year; paper: Paper }
             </ul>
           </section>
         </div>
+        <SourceNote id={paper.paper_id} />
       </div>
     </main>
   );

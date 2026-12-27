@@ -1,4 +1,4 @@
-# Rebuttal Viewer
+# Rebuttal Tool
 
 A static site to read the peer-review discussions of ICLR 2025, 2026 and 2027 from five perspectives: external viewer,
 author, reviewer, meta-reviewer (the area chair, who writes the meta-review) and program chair (who decides). Every perspective opens on a replay of the discussion, turn by turn, next
@@ -17,11 +17,19 @@ have any name.
 
 ## Data
 
-`public/data/<year>/` (about 137 MB in total) belongs in the repository: `index.json` is the list used by the search,
+`public/data/<year>/` (about 171 MB in total: 2000 papers for 2025, 2000 for 2026 and 4000 for 2027) belongs in the repository: `index.json` is the list used by the search,
 `p/<id>.bin` is one paper (gzipped JSON). If the number of papers changes, update `PAPERS` in `src/components/VenuePage.tsx`.
 
 Names of authors and public commenters, email addresses and personal accounts are hidden. OpenReview IDs, which are
 already anonymous, and the names of third parties in citations are kept.
+
+## License of the texts and removal requests
+
+Reviews, meta-reviews and comments come from OpenReview, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The first page
+and every paper name the source, the license and the changes made to the texts (`src/components/SourceNote.tsx`): names, email addresses and
+personal accounts hidden, passages of the meta-reviews that reveal the decision deleted, arguments marked. Although the license allows this
+reuse, anyone can request the immediate removal of a discussion, or of a single thread, without giving a reason: the link opens an issue
+already filled in (`removalUrl` in `src/lib/forum.ts`).
 
 ## The two graphs
 
@@ -45,7 +53,7 @@ page is off for now: `GRAPH_PAGE` in `src/lib/route.ts` turns it back on.
 
 ## Line of time
 
-The profile on the first page counts the messages of every day: `python3 scripts/activity.py` rewrites
+The profile on the first page counts the messages of every day, per paper of the edition: `python3 scripts/activity.py` rewrites
 `src/lib/activity.json` from `public/data`.
 
 ## Colours
