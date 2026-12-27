@@ -6,6 +6,7 @@ import PaperPicker from "./components/PaperPicker";
 import RolePicker from "./components/RolePicker";
 import VenuePage from "./components/VenuePage";
 import { loadPaper } from "./lib/data";
+import { openReviewUrl } from "./lib/forum";
 import { oneOf, usePref } from "./lib/prefs";
 import { roleInfo } from "./lib/roles";
 import { hrefOf, readRoute, type Route } from "./lib/route";
@@ -77,6 +78,8 @@ export default function App() {
           {year && pid && <a className="crumb-paper" href={hrefOf({ year, paper: pid })} aria-current={!role ? "page" : undefined}
             title="Change perspective">{paper.value?.title ?? pid}</a>}
         </nav>
+        {year && paper.value && <a className="to-openreview" href={openReviewUrl(paper.value.paper_id)} target="_blank" rel="noopener noreferrer"
+          title="This paper on OpenReview (new tab)"><span>OpenReview</span><Icon name="link" size={15} /></a>}
         <button className="icon-btn" onClick={() => setTheme(next)} aria-label={next === "dark" ? "Switch to the dark theme" : "Switch to the light theme"}
           title={next === "dark" ? "Dark theme" : "Light theme"}><Icon name={next === "dark" ? "moon" : "sun"} /></button>
       </header>

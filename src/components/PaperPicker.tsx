@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LoadState, useLoad } from "../App";
 import { fold, loadIndex, matchRank, mean, terms, type PaperEntry } from "../lib/data";
-import { ratingScale } from "../lib/forum";
+import { openReviewUrl, ratingScale } from "../lib/forum";
 import { hrefOf, type Year } from "../lib/route";
 import { semColor } from "../lib/semantics";
 import Icon from "./Icon";
@@ -137,7 +137,7 @@ export default function PaperPicker({ year }: { year: Year }) {
                   <div className="paper-side">
                     <Ratings of={p.ratings} min={scale.min} max={scale.max} />
                     <p><span>{p.messages} messages</span> <span>{p.args} arguments</span></p>
-                    <code>{p.id}</code>
+                    <a className="paper-openreview" href={openReviewUrl(p.id)} target="_blank" rel="noopener noreferrer" title={`${p.id} on OpenReview (new tab)`}>OpenReview<Icon name="link" size={13} /></a>
                   </div>
                 </li>
               ))}

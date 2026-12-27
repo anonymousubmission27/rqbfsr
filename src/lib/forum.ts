@@ -22,6 +22,9 @@ export function prettySignature(sig: string | undefined | null): string {
   return sig.replace(/_/g, " ");
 }
 
+/** The page of a paper on OpenReview: its ID is the one of the forum. */
+export const openReviewUrl = (id: string): string => `https://openreview.net/forum?id=${encodeURIComponent(id)}`;
+
 export type Role = "reviewer" | "author" | "chair" | "pc";
 
 export function roleOfMessage(m: Message): Role {

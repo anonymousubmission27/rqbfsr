@@ -16,6 +16,7 @@
 .crumbs a:hover, .crumbs a[aria-current] { color: #fff; }
 .crumbs a::before { content: "/"; margin-right: 8px; color: #8fb0d8; display: inline-block; }
 .crumb-paper { overflow: hidden; text-overflow: ellipsis; }
+.to-openreview { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid rgba(255, 255, 255, .4); border-radius: 4px; color: #fff; font-size: 13px; } .to-openreview:hover { background: rgba(255, 255, 255, .16); color: #fff; text-decoration: none; }
 .topbar .icon-btn { color: #fff; }
 .topbar .icon-btn:hover { background: rgba(255, 255, 255, .16); color: #fff; }
 .topbar :focus-visible { outline-color: #fff; }
@@ -106,7 +107,9 @@
 .kws button { position: relative; z-index: 1; border: 0; border-radius: 3px; background: var(--fill-2); padding: 2px 8px; font-size: 12.5px; color: var(--muted); cursor: pointer; text-align: left; }
 .kws button:hover { background: var(--accent-soft); color: var(--accent-deep); }
 .paper-side { padding-left: 18px; border-left: 1px solid var(--line); font-size: 12.5px; line-height: 1.5; color: var(--muted); }
-.paper-side p { margin: 0; } .paper-side code { font-size: 12px; }
+.paper-side p { margin: 0; }
+/* over the link of the card, which covers all of it */
+.paper-openreview { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 0; }
 .paper-side p span { display: block; }
 .ratings p { white-space: nowrap; } .ratings b { margin-right: 3px; font-size: 24px; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ratings ul { list-style: none; display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0 10px; padding: 0; }
@@ -342,8 +345,9 @@ a.role-name::after { content: ""; position: absolute; inset: 0; }
 @media (max-width: 600px) {
   .papers > li { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
   .paper-side { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--line); } .paper-side p span { display: inline; margin-right: 10px; }
+  .paper-openreview { margin-top: 0; }
   .ratings { display: flex; align-items: center; gap: 10px; } .ratings ul { margin: 0; }
-  .topbar { padding: 0 14px; gap: 10px; }
+  .topbar { padding: 0 14px; gap: 10px; } .to-openreview { padding: 6px; border: 0; } .to-openreview span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .screen h1 { font-size: 22px; }
   .home { padding-inline: 18px; } .home-note { padding-inline: 18px; } .roles-page { padding-inline: 16px; }
   .paper-bar { position: static; }
