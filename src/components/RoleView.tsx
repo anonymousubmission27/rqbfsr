@@ -165,10 +165,10 @@ function AuthorRole({ paper, points, onText, onGraph }: RoleProps) {
         You received <b>{count(weak.length, "criticism or question", "criticisms and questions")}</b> from {count(reviewThreads(paper).length, "reviewer", "reviewers")}.
         {" "}For <b>{n("accepted")}</b> the reply was accepted, <b>{n("contested")}</b> are still contested, <b>{n("open")}</b> got no reply.
       </p>
+      <Section title="Where each reviewer stands" hint={STANCE_HINT}><StanceTable paper={paper} meta={false} /></Section>
       <WhySection {...nav} />
       <Section title="Criticisms and questions received"><PointList points={[...weak].sort(byStatus)} {...nav} filter reviewers empty="No criticism annotated." /></Section>
       <Section title="Strengths the reviewers saw"><PointList points={points.filter(x => x.strength).sort(byWeight)} {...nav} empty="No strength annotated." /></Section>
-      <Section title="Where each reviewer stands" hint={STANCE_HINT}><StanceTable paper={paper} meta={false} /></Section>
       <Section title="Decision"><Outcome paper={paper} /></Section>
     </>
   );

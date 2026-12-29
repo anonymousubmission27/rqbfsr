@@ -28,8 +28,8 @@ already anonymous, and the names of third parties in citations are kept.
 Reviews, meta-reviews and comments come from OpenReview, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The first page
 and every paper name the source, the license and the changes made to the texts (`src/components/SourceNote.tsx`): names, email addresses and
 personal accounts hidden, passages of the meta-reviews that reveal the decision deleted, arguments marked. Although the license allows this
-reuse, anyone can request the immediate removal of a discussion, or of a single thread, without giving a reason: the link opens an issue
-already filled in (`removalUrl` in `src/lib/forum.ts`).
+reuse, anyone can request the immediate removal of a discussion, or of a single thread, by email to the authors, without giving a reason.
+The addresses are added to that note once the paper is accepted.
 
 ## The two graphs
 

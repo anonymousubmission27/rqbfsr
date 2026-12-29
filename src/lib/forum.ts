@@ -25,18 +25,6 @@ export function prettySignature(sig: string | undefined | null): string {
 /** The page of a paper on OpenReview: its ID is the one of the forum. */
 export const openReviewUrl = (id: string): string => `https://openreview.net/forum?id=${encodeURIComponent(id)}`;
 
-/** Where the removal of a discussion is requested: a new issue of the repository of the site, already filled in. */
-const ISSUES = "https://github.com/anonymousubmission27/rqbfsr/issues/new";
-export function removalUrl(id?: string): string {
-  const body = [
-    `Paper: ${id ? openReviewUrl(id) : "(link or ID on OpenReview)"}`,
-    "To remove: the whole discussion / only the thread of Reviewer ____ (delete what does not apply)",
-    "",
-    "No reason is needed. This request is public and shows your GitHub account: do not write who you are in the discussion.",
-  ].join("\n");
-  return `${ISSUES}?title=${encodeURIComponent(`Removal request${id ? `: ${id}` : ""}`)}&body=${encodeURIComponent(body)}`;
-}
-
 export type Role = "reviewer" | "author" | "chair" | "pc";
 
 export function roleOfMessage(m: Message): Role {
