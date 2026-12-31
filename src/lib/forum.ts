@@ -20,6 +20,8 @@ export function prettySignature(sig: string | undefined | null): string {
 }
 
 export const openReviewUrl = (id: string): string => `https://openreview.net/forum?id=${encodeURIComponent(id)}`;
+export const removalUrl = (id?: string): string =>
+  `https://github.com/anonymousubmission27/rqbfsr/issues/new?title=${encodeURIComponent(`Removal request${id ? `: ${id}` : ""}`)}`;
 
 export type Role = "reviewer" | "author" | "chair" | "pc";
 
