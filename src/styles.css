@@ -22,23 +22,22 @@
   --reject-soft: #f8e4e2;
   --warn: #8a5d12;
   --warn-soft: #fdf5df;
-  --ac-a: #fff0c2;
-  --ac-a-edge: #d9a400;
-  --ac-b-edge: #6a9fd6;
+  --ac-a-edge: #3775ba;
+  --ac-b-edge: #c77f1a;
   --ac-focus: #ffd98f;
   --sup: #1a7f4b; --sup-soft: #dff3e7;
-  --mean: #5b5fc7;
+  --mean: #9a4d8e;
   --att: #c9302c; --att-soft: #f8e4e2;
-  --node-rev: #f6d27a;
-  --node-auth: #a9d3f0;
-  --node-meta: #c3c6f3;
-  --node-asp: #13478c;
+  --node-rev: #a9c6e6;
+  --node-auth: #efcf9c;
+  --node-meta: #dcb9d6;
+  --node-asp: #3a4454;
   --code-ink: #13478c;
   --code-bg: #eef3f9;
-  --inv-review: #fbe9bd;
+  --inv-review: #d5e4f4;
   --inv-comment: #e9eef5;
-  --inv-author: #cfe6f8;
-  --inv-meta: #dcdefa;
+  --inv-author: #f7e4c4;
+  --inv-meta: #edd9e9;
   --inv-decision: #d3e2f5;
 }
 @media (prefers-color-scheme: dark) {
@@ -66,23 +65,22 @@
     --reject-soft: #3f2224;
     --warn: #e6bd62;
     --warn-soft: #382d18;
-    --ac-a: #433711;
-    --ac-a-edge: #c29a1c;
-    --ac-b-edge: #5b8fc7;
+    --ac-a-edge: #6ba3e0;
+    --ac-b-edge: #dd9a3a;
     --ac-focus: #66501d;
     --sup: #5ccb8f; --sup-soft: #17362a;
-    --mean: #a5a8ff;
+    --mean: #cf86c3;
     --att: #ff7b72; --att-soft: #3f2224;
-    --node-rev: #8a6a17;
-    --node-auth: #28618d;
-    --node-meta: #4d52a3;
-    --node-asp: #2f6fbd;
+    --node-rev: #2c5a8c;
+    --node-auth: #8a5a14;
+    --node-meta: #74396b;
+    --node-asp: #93a1b8;
     --code-ink: #9fc6f2;
     --code-bg: #212d3b;
-    --inv-review: #5a471a;
+    --inv-review: #23456c;
     --inv-comment: #2f3a48;
-    --inv-author: #214a6b;
-    --inv-meta: #3b3f80;
+    --inv-author: #5e4114;
+    --inv-meta: #57294f;
     --inv-decision: #1f4270;
   }
 }
@@ -110,23 +108,22 @@
   --reject-soft: #3f2224;
   --warn: #e6bd62;
   --warn-soft: #382d18;
-  --ac-a: #433711;
-  --ac-a-edge: #c29a1c;
-  --ac-b-edge: #5b8fc7;
+  --ac-a-edge: #6ba3e0;
+  --ac-b-edge: #dd9a3a;
   --ac-focus: #66501d;
   --sup: #5ccb8f; --sup-soft: #17362a;
-  --mean: #a5a8ff;
+  --mean: #cf86c3;
   --att: #ff7b72; --att-soft: #3f2224;
-  --node-rev: #8a6a17;
-  --node-auth: #28618d;
-  --node-meta: #4d52a3;
-  --node-asp: #2f6fbd;
+  --node-rev: #2c5a8c;
+  --node-auth: #8a5a14;
+  --node-meta: #74396b;
+  --node-asp: #93a1b8;
   --code-ink: #9fc6f2;
   --code-bg: #212d3b;
-  --inv-review: #5a471a;
+  --inv-review: #23456c;
   --inv-comment: #2f3a48;
-  --inv-author: #214a6b;
-  --inv-meta: #3b3f80;
+  --inv-author: #5e4114;
+  --inv-meta: #57294f;
   --inv-decision: #1f4270;
 }
 
@@ -308,8 +305,6 @@ kbd { font: 11px "Noto Sans Mono", ui-monospace, monospace; border: 1px solid va
   .note-content { margin-left: 0; }
   .note-children { margin-left: 6px; padding-left: 10px; }
   .forum-bar { top: 0; }
-}
-@media (prefers-color-scheme: dark) {
 }
 .dot[class*="x-"] { background: var(--cs); box-shadow: inset 0 0 0 1.5px var(--c); }
 .icon.flip { transform: scaleX(-1); }

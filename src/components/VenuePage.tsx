@@ -1,66 +1,83 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { useLoad } from "../App";
 import { loadPaper } from "../lib/data";
+import { reviewThreads } from "../lib/model";
+import { replayOf } from "../lib/replay";
 import { ROLES } from "../lib/roles";
 import { hrefOf, YEARS, type Year } from "../lib/route";
-import Ring from "./Ring";
-import Season from "./Season";
-import SourceNote from "./SourceNote";
+import Icon from "./Icon";
+import RoleIcon from "./RoleIcon";
 
 const PAPERS: Record<Year, number> = { "2025": 53, "2026": 54 };
-const SAMPLE: Record<Year, string> = { "2025": "4oQHCmnM8R", "2026": "P5B97gZwRb" };
-const TURN_MS = 3200;
-
+const TURNS: { who: string; side: "rev" | "auth"; q: string }[] = [
+  { who: "Reviewer 1 asks", side: "rev", q: "it would be nice to have a comparison with their method, highlighting the improvements over previous art" },
+  { who: "The authors answer", side: "auth", q: "we have now added a further comprehensive comparison against the full NLOT method" },
+  { who: "Reviewer 1 is convinced", side: "rev", q: "the comparison (and improvements) with respect NLOT provides a clear improvement over previous SOTA" },
+];
 export default function VenuePage() {
-  const [year, setYear] = useState<Year>("2026");
-  const [k, setK] = useState(0);
-  const [auto, setAuto] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
-  useEffect(() => {
-    if (!auto) return;
-    const t = setInterval(() => setK(i => (i + 1) % ROLES.length), TURN_MS);
-    return () => clearInterval(t);
-  }, [auto]);
-  const { value: paper } = useLoad(`${year}/${SAMPLE[year]}`, () => loadPaper(year, SAMPLE[year]));
-  const role = ROLES[k];
-  const pick = (i: number) => { setAuto(false); setK(i); };
+  const { value: p } = useLoad("2026/P5B97gZwRb", () => loadPaper("2026", "P5B97gZwRb"));
+  const at = useMemo(() => p && replayOf(p, reviewThreads(p)[0]).steps.slice(0, 3).map(s => s.stance), [p]);
+  const W = 1140, H = 285, x = (i: number) => W * (i + 0.5) / 3, y = (v: number) => H - 14 - v * (H - 28);
+  const line = at && `M${x(0)} ${y(at[0])}` + at.slice(1).map((v, i) => {
+    const m = (x(i) + x(i + 1)) / 2; return `C${m} ${y(at[i])} ${m} ${y(v)} ${x(i + 1)} ${y(v)}`;
+  }).join("");
   return (
     <main className="screen">
       <div className="home">
-        <div className="home-main">
-          <h1>The same peer review, seen from five sides</h1>
-          <p className="lead">Pick an edition of ICLR, then a paper, then whose eyes to read its discussion with.</p>
-          <ol className="years">
-            {YEARS.map(y => (
-              <li key={y} className={y === year ? "on" : undefined} onMouseEnter={() => setYear(y)} onFocus={() => setYear(y)}>
-                <a href={hrefOf({ year: y })}>
-                  <Season year={y} />
-                  <span className="year-name"><small>ICLR</small> {y}</span>
-                  <span className="year-n">{PAPERS[y].toLocaleString("en-US")} papers</span>
-                </a>
-              </li>
+        <div className="home-top">
+          <div>
+            <h1>Read a peer review as the debate it is</h1>
+            <p className="lead">Every argument, and how it moves the outcome.</p>
+          </div>
+          <nav className="home-choose" aria-label="Choose a paper">
+            <span className="home-hint">
+              <svg viewBox="0 0 30 34" width="30" height="34" aria-hidden="true"><path d="M27 9C15 8 9 15 9 29M3 22.5L9 29.5L15 22.5" /></svg>
+              Choose a paper
+              <svg viewBox="0 0 30 34" width="30" height="34" aria-hidden="true"><path d="M3 9C15 8 21 15 21 29M15 22.5L21 29.5L27 22.5" /></svg>
+            </span>
+            <span className="home-pair">{[...YEARS].reverse().map(y => <a key={y} href={hrefOf({ year: y })}><b>ICLR {y}</b><span>{PAPERS[y]} papers</span></a>)}</span>
+          </nav>
+        </div>
+        <section className="home-debate" aria-label="A real discussion">
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Stance of the reviewer after each turn">
+            <defs>
+              <linearGradient id="home-g" x1="0" x2="0" y1={y(1)} y2={y(0)} gradientUnits="userSpaceOnUse">
+                <stop offset="0" stopColor="var(--sup)" /><stop offset=".42" stopColor="var(--sup)" /><stop offset=".58" stopColor="var(--att)" /><stop offset="1" stopColor="var(--att)" />
+              </linearGradient>
+            </defs>
+            <line x1="0" x2={W} y1={y(0.5)} y2={y(0.5)} className="home-mid" />
+            <text x="0" y={y(0.5) - 9} className="home-side yes">Accept</text><text x="0" y={y(0.5) + 21} className="home-side no">Reject</text>
+            {line && <path d={line} className="home-line" stroke="url(#home-g)" pathLength={1} />}
+            {at?.map((v, i) => (
+              <g key={i} className="home-pt" style={{ animationDelay: `${0.35 + i * 0.55}s` }}>
+                <circle cx={x(i)} cy={y(v)} r="8" className={v >= 0.5 ? "yes" : "no"} />
+                <text x={x(i)} y={y(v) + (v > 0.7 || v < 0.5 ? 36 : -20)} textAnchor="middle">{v.toFixed(2)}</text>
+              </g>
+            ))}
+          </svg>
+          <ol>
+            {TURNS.map((t, i) => (
+              <li key={i} className={t.side} style={{ animationDelay: `${0.35 + i * 0.55}s` }}><b><RoleIcon role={ROLES.find(r => r.swatch === t.side)!} size={34} />{t.who}</b><q>{t.q}</q></li>
             ))}
           </ol>
-          <p className="years-key">Daily messages per paper: <span className="k rev">reviewers</span> <span className="k auth">authors</span> <span className="k meta">meta-reviews</span> <span className="k dec">decisions</span></p>
-        </div>
-        <figure className="home-ring">
-          <div className="ring-box">{paper && <Ring paper={paper} role={role.id} reviewer={role.id === "reviewer" ? paper.threads.find(t => t.review)?.i ?? null : null} labels decided={role.id === "chair"} />}</div>
-          <div className="ring-roles" role="group" aria-label="Perspective shown in the ring">
-            {ROLES.map((r, i) => <button key={r.id} aria-pressed={i === k} onClick={() => pick(i)} onMouseEnter={() => pick(i)} data-name={r.name}>{r.name}</button>)}
-          </div>
-          <figcaption>
-            {ROLES.map(r => <span key={r.id} className={r === role ? "on" : undefined} aria-hidden={r !== role}>
-            <b>{r.short[0].toUpperCase() + r.short.slice(1)}.</b>{" "}
-            {r.id === "chair" ? <>The dashed circle goes around every thread: the program chair reads them all, then decides. In the middle, the decision of the venue.</> : <>One sector per reviewer, with the authors' replies, and one for the meta-review: separate graphs of arguments joined by <span className="sup">support</span> or <span className="att">attack</span>. In the middle, the outcome they predict.</>}
-            </span>)}
-          </figcaption>
-        </figure>
+          <a className="home-go" href={hrefOf({ year: "2026", paper: "P5B97gZwRb", role: "external" })}>Replay the whole discussion<Icon name="back" size={15} className="flip" /></a>
+        </section>
+        <About />
       </div>
-      <p className="home-note muted">
-        For each edition, the site has 50 papers drawn at random (25 accepted, 25 rejected) out of the 2,000 we evaluate, plus those cited in our paper.
-        Arguments and relations were annotated automatically by Qwen2.5-32B and can be wrong. Names of authors and public
-        commenters are hidden; the anonymous OpenReview IDs are kept. Not affiliated with ICLR or OpenReview.
-      </p>
-      <SourceNote />
     </main>
+  );
+}
+
+function About() {
+  return (
+    <div className="home-notes muted">
+      <p>This site shows only a sample of our data: 50 random papers per edition (25 accepted, 25 rejected), plus those cited in our paper. The full data will be released upon acceptance.</p>
+      <p>
+        Arguments and relations were annotated automatically by Qwen2.5-32B and can be wrong. The texts come from OpenReview, under{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>; we only hid names and contacts, removed the
+        passages that reveal the decision, and marked the arguments. Anyone can request the removal of a discussion by email to the authors, whose addresses will be
+        listed here upon acceptance. Not affiliated with ICLR or OpenReview.
+      </p>
+    </div>
   );
 }

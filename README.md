@@ -51,14 +51,9 @@ are one turn), and solves the graph again after each turn (one thread can also b
 Replay, Overview (the paper in one page: scores, stances, criticisms and their status; for the authors
 also why the graphs reach their outcome, see `src/lib/why.ts`) and Discussion (the full text).
 
-## Line of time
-
-The profile on the first page counts the messages of every day, per paper, over all the 2,000 papers of the edition
-(`src/lib/activity.json`).
-
 ## Colours
 
 Green is always support and red is always attack. In the replay, the nodes also go from red
 (strength 0) to green (strength 1). The rest of the interface is blue.
 Accept is always green and Reject always red. In the text, an argument is highlighted in the colour of who writes it (reviewer
-yellow, authors light blue, meta-review violet, grey if it is not in the graph), in two tints that alternate.
+blue, authors amber, meta-review violet, as in the figures of the paper, grey if it is not in the graph), in two tints that alternate.
