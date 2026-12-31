@@ -19,7 +19,8 @@ have any name.
 
 The first page opens on a short animation (`src/components/Intro.tsx`, `src/lib/descent.ts`): real sentences of one discussion,
 their arguments and relations, then the stance of the reviewer. It plays once per tab, a click or a key skips it, and it is off
-on small screens and with reduced motion.
+on small screens and with reduced motion. Pointing at ICLR 2025 or 2026 shows the outline of the host
+city behind the page (`src/lib/skyline.ts`).
 
 ## Data
 

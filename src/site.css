@@ -59,7 +59,7 @@
 .home-choose { flex: none; display: grid; gap: 5px; justify-items: center; } .home-pair { display: flex; gap: 10px; }
 .home-hint { display: inline-flex; align-items: flex-start; gap: 5px; line-height: 20px; font-size: 15px; font-weight: 600; color: var(--accent); } .home-hint svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .home-pair a { min-width: 146px; padding: 11px 16px; border: 1.5px solid var(--accent); border-radius: 6px; font-size: 17.5px; font-weight: 700; text-align: center; color: var(--accent-deep); transition: background .15s, color .15s; }
-.home-pair a:hover { background: var(--accent); color: #fff; }
+.home-pair a:hover { background: var(--accent); color: #fff; text-decoration: none; }
 .k::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; } .k.rev::before { background: var(--ac-a-edge); } .k.auth::before { background: var(--ac-b-edge); } .k.meta::before { background: var(--mean); }
 
 .picker { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
@@ -350,3 +350,9 @@ a.role-name::after { content: ""; position: absolute; inset: 0; }
 .opening .home-line { animation: none; transition: opacity .3s; } .opening:not(.is-done) .home-line { opacity: 0; }
 .is-wait .home *, .is-move .home *, .is-title .home-debate * { animation-play-state: paused; }
 .opening .home-pt, .opening .home-debate li { animation-delay: .3s !important; }
+.venue { position: relative; isolation: isolate; }
+.skyline { position: absolute; z-index: -1; inset: 0 auto auto 0; color: var(--accent); pointer-events: none; } .skyline canvas, .skyline span { opacity: 0; transition: opacity .45s; } .skyline canvas { display: block; }
+.skyline.on canvas { opacity: .48; animation: flash .9s ease-out; } .skyline.on span { opacity: 1; } @keyframes flash { 0% { opacity: 0; } 9% { opacity: 1; } 22% { opacity: .5; } 32% { opacity: .85; } 100% { opacity: .48; } }
+.skyline span { position: absolute; text-align: center; font-size: 15px; font-weight: 600; }
+@media (max-width: 760px), (hover: none) { .skyline { display: none; } }
+@media (prefers-reduced-motion: reduce) { .skyline.on canvas { animation: none; } }

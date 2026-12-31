@@ -4,10 +4,11 @@ import { loadPaper } from "../lib/data";
 import { reviewThreads } from "../lib/model";
 import { replayOf } from "../lib/replay";
 import { ROLES } from "../lib/roles";
-import { hrefOf, readRoute, YEARS } from "../lib/route";
+import { hrefOf, readRoute, YEARS, type Year } from "../lib/route";
 import Icon from "./Icon";
 import Intro, { type Stage } from "./Intro";
 import RoleIcon from "./RoleIcon";
+import Skyline from "./Skyline";
 
 const TURNS: { who: string; side: "rev" | "auth"; q: string }[] = [
   { who: "Reviewer 1 asks", side: "rev", q: "it would be nice to have a comparison with their method, highlighting the improvements over previous art" },
@@ -20,6 +21,7 @@ function seen() { try { return !!sessionStorage.getItem("intro"); } catch { retu
 export default function VenuePage() {
   const [stage, setStage] = useState<Stage>(play ? "wait" : "done");
   const [opened] = useState(play);
+  const [venue, setVenue] = useState<{ year: Year; on: boolean } | null>(null);
   const onStage = useCallback((s: Stage) => {
     if (s === "done") { play = false; try { sessionStorage.setItem("intro", "1"); } catch { play = false; } }
     setStage(s);
@@ -41,8 +43,9 @@ export default function VenuePage() {
     const m = (x(i) + x(i + 1)) / 2; return `C${m} ${y(at[i])} ${m} ${y(v)} ${x(i + 1)} ${y(v)}`;
   }).join("");
   return (
-    <main className={"screen" + (opened ? ` opening is-${stage}` : "")}>
+    <main className={"screen venue" + (opened ? ` opening is-${stage}` : "")}>
       {stage !== "done" && <Intro graph={graph} failed={!!error} onStage={onStage} />}
+      {venue && <Skyline key={venue.year} {...venue} />}
       <div className="home">
         <div className="home-top">
           <div>
@@ -55,7 +58,8 @@ export default function VenuePage() {
               Choose a paper
               <svg viewBox="0 0 30 34" width="30" height="34" aria-hidden="true"><path d="M3 9C15 8 21 15 21 29M15 22.5L21 29.5L27 22.5" /></svg>
             </span>
-            <span className="home-pair">{[...YEARS].reverse().map(y => <a key={y} href={hrefOf({ year: y })}>ICLR {y}</a>)}</span>
+            <span className="home-pair">{[...YEARS].reverse().map(y => <a key={y} href={hrefOf({ year: y })} onMouseEnter={() => setVenue({ year: y, on: true })} onFocus={() => setVenue({ year: y, on: true })}
+              onMouseLeave={() => setVenue({ year: y, on: false })} onBlur={() => setVenue({ year: y, on: false })}>ICLR {y}</a>)}</span>
           </nav>
         </div>
         <section className="home-debate" aria-label="A real discussion">
