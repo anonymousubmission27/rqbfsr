@@ -25,14 +25,11 @@ interface Props {
   paper: Paper;
   scoreCol: string;
   scoreCols: string[];
-  /** score of the meta-review: as the reviewers, fixed 1, or a column of its own */
   metaScore: MetaScore;
   sel: string | null;
   onSel: (nid: string | null) => void;
   onShowInText: (nid: string) => void;
-  /** theme in use; changes only once the theme is applied to the page (see App) */
   dark: boolean;
-  /** what the graph shows at first: rebuttals, meta-review, threads left out */
   preset?: { authors: boolean; meta: boolean; hidden: number[] };
 }
 
@@ -42,19 +39,13 @@ interface Tip {
   pos: Position;
 }
 
-/** A chain of the "paths" mode: direction and position in its list. */
 export interface ChainRef {
   dir: ChainDir;
   i: number;
 }
 
-/** What to do with the viewport once the filters of a new selection are applied. */
 type PendingView = "center" | "soft" | "clear" | "fit-visible" | null;
 
-/**
- * Space of the canvas covered by the overlays: the legend at the bottom, the legend of the semantics and the
- * classification table at the top (each at most 40% of the height, so that a tall legend leaves room to the graph).
- */
 function overlayInsets(cy: Core): { top: number; bottom: number } {
   const box = cy.container()?.parentElement;
   const cap = cy.height() * 0.4;
@@ -65,7 +56,6 @@ function overlayInsets(cy: Core): { top: number; bottom: number } {
   return { top: Math.min(cap, Math.max(height(".gsemlegend"), height(".gclass"))), bottom: Math.min(cap, height(".glegend")) };
 }
 
-/** Viewport that fits eles in the part of the canvas left free by the overlays (cytoscape's fit uses all of it). */
 function fitView(cy: Core, eles: CollectionReturnValue, padding: number): { zoom: number; pan: Position } | null {
   if (eles.empty()) return null;
   const bb = eles.boundingBox({});
@@ -76,14 +66,12 @@ function fitView(cy: Core, eles: CollectionReturnValue, padding: number): { zoom
   return { zoom, pan: { x: (w - bb.w * zoom) / 2 - bb.x1 * zoom, y: top + padding + (ah - bb.h * zoom) / 2 - bb.y1 * zoom } };
 }
 
-/** Viewport with the node in the centre of the free part of the canvas. */
 function centerView(cy: Core, node: NodeSingular, zoom: number): { zoom: number; pan: Position } {
   const { top, bottom } = overlayInsets(cy);
   const p = node.position();
   return { zoom, pan: { x: cy.width() / 2 - p.x * zoom, y: top + (cy.height() - top - bottom) / 2 - p.y * zoom } };
 }
 
-/** Moves the viewport to v, animated or at once. */
 function goTo(cy: Core, v: { zoom: number; pan: Position } | null, animate = true): void {
   if (!v) return;
   if (animate) cy.animate(v, { duration: 300 });
@@ -94,18 +82,13 @@ const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName) || t.isContentEditable);
 
 export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, onSel, onShowInText, dark, preset }: Props) {
-  // each part can be left out: the values are then computed on what is left
   const [withAuthors, setShowAuthors] = useState(preset?.authors ?? true);
   const [metaPref, setMetaPref] = useState(preset?.meta ?? true);
   const hasMeta = !!paper.metareview;
   const withMeta = hasMeta && metaPref;
-  // threads (reviewers) left out of the graph, of the semantics and of the export: the menu Thread
   const [hidden, setHidden] = useState<number[]>(preset?.hidden ?? []);
-  // the controls of the semantics and of the representations: on request
   const [adv, setAdv] = usePref("g-adv", false);
-  // initial weights of the criteria (Soundness, Presentation, Contribution): semantics, comparison, colours, .apx
   const [aspW, setAspW] = usePref<AspectWeights>("criteria-weights", DEFAULT_ASPECT_WEIGHTS, isAspectWeights);
-  // polarities of the reviewer arguments left out (chips Strengths / Weaknesses): the arguments and their relations
   const [hidePol, setHidePol] = usePref<Polarity[]>("g-hidepol", [], isPolList);
   const g = graphIndex(paper, withMeta, withAuthors, hidden, hidePol);
   const aspKey = ASPECTS.map(k => aspW[k]).join(",");
@@ -117,7 +100,6 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
   const [colorBy, setColorBy] = usePref<ColorBy>("g-color", "role", oneOf("role", "polarity"));
   const [edgeSel, setEdgeSel] = useState<string | null>(null);
   const [hist, setHist] = useState<string[]>([]);
-  // class of nodes highlighted from the legend or the panel: pinned with a click, previewed on hover
   const [hiPinned, setHiPinned] = useState<NodeClass | null>(null);
   const [hiHover, setHiHover] = useState<NodeClass | null>(null);
   const hi = hiHover ?? hiPinned;
@@ -127,7 +109,6 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
   const [mi, setMi] = useState(-1);
   const [cyVersion, setCyVersion] = useState(0);
   const [resetKey, setResetKey] = useState(0);
-  // semantics computed on this graph: the value in [0, 1] of each node colours it (strength, or IN 1 / UNDEC 0.5 / OUT 0)
   const [sem, setSem] = useState<SemResult | null>(null);
   const [labIdx, setLabIdx] = useState(0);
   const semValues = useMemo<Record<string, number> | null>(() => {
@@ -136,14 +117,12 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
     const lab = sem.labelings?.[labIdx];
     return lab ? Object.fromEntries(Object.entries(lab).map(([id, l]) => [id, LABEL_VALUE[l]])) : null;
   }, [sem, labIdx]);
-  // value of criteria, stances and Acceptance: from the semantics applied, or those of the evaluation
   const topValues = useMemo(() => (
     sem?.strength ? withMeans(g, sem.strength) : sem ? null : evaluate(paper, g, aspW)
   ), [paper, g, sem, aspW]);
   const filters: GraphFilters = useMemo(() => ({ sup, att, iso, thread: "all", focus }), [sup, att, iso, focus]);
   const [pinned, setPinned] = useState<ChainRef | null>(null);
   const [hoverChain, setHoverChain] = useState<ChainRef | null>(null);
-  // "paths" mode: the chains through the selected node, towards the top and arriving at it
   const chains = useMemo<Record<ChainDir, ChainSet> | null>(() => (
     focus === "paths" && sel && g.node[sel]
       ? { out: chainsThrough(g, sel, "out", filters), in: chainsThrough(g, sel, "in", filters) }
@@ -195,8 +174,6 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
     pendingView.current = "center";
   }, [hist, onSel]);
 
-  // a node or edge missing from the graph in use (meta-review, authors or its reviewer hidden): a node asked from the
-  // text view shows again what hides it, anything else is deselected
   useEffect(() => {
     if (sel && !g.node[sel]) {
       const full = graphIndex(paper, true, true).node[sel];
@@ -219,7 +196,7 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
   };
 
   const toggleMeta = () => {
-    refit.current = true; // different layout: fit the new graph instead of keeping the viewport
+    refit.current = true;
     setMetaPref(v => !v);
   };
   const togglePol = (k: Polarity) => {
@@ -234,8 +211,6 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
   const handlers = useRef({ node: selectNode, edge: (eid: string) => { setEdgeSel(eid); onSel(null); } });
   handlers.current = { node: selectNode, edge: (eid: string) => { setEdgeSel(eid); onSel(null); } };
 
-  // build the graph: again only when the layout changes (paper, score shown or not, "Reset"), keeping the
-  // viewport; theme and score column only restyle it (effect below)
   useEffect(() => {
     if (!box.current) return;
     const prev = refit.current ? null : savedView.current;
@@ -258,9 +233,6 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
       const near = (e.target as NodeSingular).closedNeighborhood().filter(x => !x.hasClass("off"));
       goTo(cy, fitView(cy, near, 60));
     });
-    // renderedMidpoint exists in cytoscape 3.30 but is missing from @types/cytoscape 3.21
-    // the tooltip is updated imperatively: hovering does not re-render the graph view
-    // element whose tooltip is shown (null: none)
     let tipFor: string | null = null;
     const show = (ele: NodeSingular | EdgeSingular) => {
       tipFor = ele.id();
@@ -276,15 +248,11 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
     cy.on("mouseover", "node.ac, edge.rel", e => enter(e.target));
     cy.on("mouseout", "node.ac", e => { e.target.removeClass("hov"); e.target.connectedEdges().removeClass("hov"); hide(); });
     cy.on("mouseout", "edge", e => { e.target.removeClass("hov"); hide(); });
-    // back on the same element after the pointer left the canvas over an overlay: cytoscape sends no new mouseover
-    // (not while a node is being dragged, when the tooltip stays hidden)
     let dragging = false;
     cy.on("grab", () => { dragging = true; });
     cy.on("free", () => { dragging = false; });
     cy.on("mousemove", "node.ac, edge.rel", e => { if (!dragging && tipFor !== e.target.id()) enter(e.target); });
     cy.on("viewport grab", hide);
-    // the pointer that leaves the canvas onto something above it (a menu, the legend, a panel) does not reach the
-    // node's mouseout: the tooltip and the hover highlight are cleared when it leaves the canvas or a menu opens
     const clearHover = () => { hide(); cy.$(".hov").removeClass("hov"); };
     const container = box.current;
     container.addEventListener("mouseleave", clearHover);
@@ -300,7 +268,6 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
     } else {
       goTo(cy, fitView(cy, cy.elements(), 30), false);
     }
-    // a box without a size yet (narrow layouts, hidden tab) gets the fit once it has one
     needsFit.current = !prev && !(cy.width() > 0 && cy.height() > 0);
     setCyVersion(v => v + 1);
     return () => {
@@ -310,10 +277,8 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
       cy.destroy();
       cyRef.current = null;
     };
-    // theme, score column and colours are left out on purpose: the restyle effect below handles them
   }, [paper, g, resetKey]);
 
-  // theme or score column changed: new style on the same graph (positions, viewport and dragged nodes are kept)
   useEffect(() => {
     const cy = cyRef.current;
     const key = `${dark}|${scoreCol}|${colorBy}|${metaScore}|${aspKey}`;
@@ -322,7 +287,6 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
     cy.style(graphStyle(paper, scoreCol, scoreCols, colorBy, metaScore, aspW) as unknown as Stylesheet[]);
   }, [dark, scoreCol, scoreCols, colorBy, metaScore, aspW, aspKey, paper, cyVersion]);
 
-  // filters and focus, then the viewport change requested by the last selection
   useEffect(() => {
     const cy = cyRef.current;
     if (!cy) return;
@@ -339,19 +303,16 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
     }
   }, [cyVersion, g, filters, sel, edgeSel, focus]);
 
-  // the class of nodes highlighted from the legend
   useEffect(() => {
     const cy = cyRef.current;
     if (cy) highlightClass(cy, hi);
   }, [cyVersion, hi]);
 
-  // the chain hovered or pinned in the panel ("paths" mode)
   useEffect(() => {
     const cy = cyRef.current;
     if (cy) highlightChain(cy, shownChain);
   }, [cyVersion, shownChain]);
 
-  // colours of the semantics: data "sv" and class "sem" (style in graphStyle)
   useEffect(() => {
     const cy = cyRef.current;
     if (!cy) return;
@@ -360,7 +321,6 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
         const v = semValues?.[n.id()];
         if (v == null) n.removeClass("sem");
         else { n.data("sv", v); n.addClass("sem"); }
-        // updated weight written in the node: the strength of a gradual semantics
         const w = sem?.strength?.[n.id()];
         if (w == null) n.removeData("sw");
         else n.data("sw", w);
@@ -369,13 +329,11 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
         const v = topValues?.[n.id()];
         if (v == null) n.removeData("val");
         else n.data("val", v);
-        // with a gradual semantics the means take its colours too
         if (sem?.strength && v != null) { n.data("sv", v); n.addClass("sem"); }
       });
     });
   }, [cyVersion, semValues, sem, topValues]);
 
-  // a pinned chain is brought into view
   useEffect(() => {
     const cy = cyRef.current;
     if (!cy || !chains || !pinned) return;
@@ -386,7 +344,6 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
     goTo(cy, fitView(cy, eles, 80));
   }, [pinned, chains]);
 
-  // search: matches are outlined, Enter jumps to the next one
   const matches = useMemo(() => {
     const needle = q.trim().toLowerCase();
     if (needle.length < 2) return [];
@@ -419,11 +376,7 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
     if (cy) cy.animate({ zoom: { level: cy.zoom() * f, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } }, { duration: 150 });
   }, []);
   const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : area.current?.requestFullscreen?.());
-  // weights of the .apx: the score shown in the graph, the first column when none is shown
   const apxCol = scoreCol || scoreCols[0] || "";
-  // a result belongs to the graph and the weights it was computed on
-  // a semantics applied is computed again, with the same settings, when its graph or its weights change (reviewer,
-  // authors or meta-review hidden / shown, other score): the effect of the change shows at once
   const semRef = useRef<SemResult | null>(null);
   semRef.current = sem;
   const [semBusy, setSemBusy] = useState(false);
@@ -439,11 +392,9 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
       .catch(() => { if (live) setSem(null); })
       .finally(() => { if (live) setSemBusy(false); });
     return () => { live = false; };
-    // only the graph and the weights trigger it
   }, [g, apxCol, metaScore, aspKey]);
   const showSem = useCallback((r: SemResult) => { setSem(r); setLabIdx(0); }, []);
   const clearSem = useCallback(() => setSem(null), []);
-  // the configuration of the export is in the name of the file, not on the button
   const apxName = `${paper.paper_id}${withMeta ? "" : "_nometa"}${withAuthors ? "" : "_noauth"}${hidden.length ? `_no${hidden.length}rev` : ""}${hidePol.map(k => `_no${k}`).join("")}.apx`;
   const exportApx = () => {
     const { text } = toApx(paper, apxCol, scoreCols, withMeta, withAuthors, hidden, metaScore, aspW, hidePol);
@@ -451,7 +402,6 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
   };
   const hoverEdge = useCallback((eid: string, on: boolean) => { cyRef.current?.getElementById(eid).toggleClass("hov", on); }, []);
 
-  // keyboard shortcuts of the graph view
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -469,8 +419,6 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
     return () => removeEventListener("keydown", key);
   }, [selectNode, goBack, fit, zoomBy, setPanel, chains, stepChain]);
 
-  // the canvas follows the size of its box (sidebar, panel, window, full screen): at most one resize per frame, and
-  // what was in the centre of the canvas stays in the centre (the graph does not slide when the box changes size)
   useEffect(() => {
     if (!box.current) return;
     let frame = 0;
@@ -479,7 +427,7 @@ export default function GraphView({ paper, scoreCol, scoreCols, metaScore, sel, 
       frame = requestAnimationFrame(() => {
         const cy = cyRef.current;
         if (!cy) return;
-        const w0 = cy.width(), h0 = cy.height(); // size cached by cytoscape until resize()
+        const w0 = cy.width(), h0 = cy.height();
         cy.resize();
         const w1 = cy.width(), h1 = cy.height();
         if (needsFit.current && w1 > 0 && h1 > 0) {
@@ -595,19 +543,15 @@ interface LegendProps {
   withMeta: boolean;
   withAuthors: boolean;
   scoreCol: string;
-  /** name of the semantics whose colours the nodes have (any family), or null */
   semName: string | null;
-  /** name of the gradual semantics whose updated weights are written in the nodes */
   semW: string | null;
   active: NodeClass | null;
   onToggle: (k: NodeClass) => void;
   onHover: (k: NodeClass | null) => void;
 }
 
-/** Legend of the node classes: hover a class to preview it in the graph, click to keep it highlighted (Esc clears). */
 function Legend({ paper, g, colorBy, withMeta, withAuthors, scoreCol, semName, semW, active, onToggle, onHover }: LegendProps) {
   const [open, setOpen] = usePref("g-legend", true);
-  // with a semantics applied the fill of the nodes takes its colours, and the role stays on the border
   const item = (k: NodeClass, dot: string, label: ReactNode, n: number | null, title: string) => (
     <button key={k} className="lg-item" aria-pressed={active === k} title={title}
       onClick={() => onToggle(k)} onMouseEnter={() => onHover(k)} onMouseLeave={() => onHover(null)}
@@ -667,7 +611,6 @@ interface TooltipHandle {
   hide: () => void;
 }
 
-/** Holds the tooltip state on its own, so that showing and hiding it re-renders only the tooltip. */
 interface TipData {
   paper: Paper; g: GraphIndex; scoreCol: string; scoreCols: string[]; metaScore: MetaScore; aspW: AspectWeights; sem: SemResult | null; labIdx: number;
   top: Record<string, number> | null;
@@ -683,7 +626,6 @@ const TooltipLayer = forwardRef<TooltipHandle, TipData>(
 function Tooltip({ tip, paper, g, scoreCol, scoreCols, metaScore, aspW, sem, labIdx, top }: TipData & { tip: Tip }) {
   const ref = useRef<HTMLDivElement>(null);
   const [xy, setXy] = useState({ x: tip.pos.x + 16, y: tip.pos.y + 16 });
-  // keep the tooltip inside the canvas
   useLayoutEffect(() => {
     const el = ref.current, parent = el?.parentElement;
     if (!el || !parent) return;
@@ -725,10 +667,6 @@ function Tooltip({ tip, paper, g, scoreCol, scoreCols, metaScore, aspW, sem, lab
   return <div className="gtip" ref={ref} style={{ left: xy.x, top: xy.y }}>{body}</div>;
 }
 
-/**
- * Semantics of a node in the tooltip: the base score (initial weight of the computation, from the score column used)
- * and the updated weight with the change, or the label of the labeling shown.
- */
 function SemTipRow({ sem, labIdx, nid, paper, scoreCols }: { sem: SemResult; labIdx: number; nid: string; paper: Paper; scoreCols: string[] }) {
   const name = semLabel(sem.settings.family === "gradual" ? sem.settings.grad : sem.settings.ext);
   const base = sem.col ? scoreOf(paper, nid, sem.col, scoreCols, sem.meta, sem.aspects) : null;
@@ -767,10 +705,6 @@ function SemTipRow({ sem, labIdx, nid, paper, scoreCols }: { sem: SemResult; lab
 
 const semStyle = (v: number) => { const c = semColor(v); return { background: c.bg, color: c.ink, borderColor: c.border }; };
 
-/**
- * Legend of the semantics computed, at the top left of the canvas: the scale of the colours (gradual) or the three
- * labels with the labeling shown and the arrows to go through the others (extension-based).
- */
 function SemLegend({ sem, labIdx, onLab, onClear, busy }: {
   sem: SemResult; labIdx: number; onLab: (i: number) => void; onClear: () => void; busy: boolean;
 }) {
@@ -779,7 +713,6 @@ function SemLegend({ sem, labIdx, onLab, onClear, busy }: {
   const n = sem.labelings?.length ?? 0;
   const counts = gradual ? null : Object.values(sem.labelings?.[labIdx] ?? {}).reduce<Record<Label, number>>(
     (c, l) => ({ ...c, [l]: c[l] + 1 }), { in: 0, un: 0, ou: 0 });
-  // reducible as the legend at the bottom: closed, only the name of the semantics remains
   const [open, setOpen] = usePref("g-semlegend", true);
   return (
     <div className={`gsemlegend${open ? "" : " closed"}`}>
@@ -823,10 +756,6 @@ function SemLegend({ sem, labIdx, onLab, onClear, busy }: {
 }
 
 
-/**
- * Menu Thread of the graph toolbar: one check per reviewer thread. A thread unchecked is left out of the graph, of the
- * semantics and of the export, to see what that reviewer weighs on the decision; "only this" keeps one alone.
- */
 function ThreadMenu({ paper, hidden, onChange, withAuthors, onAuthors }: {
   paper: Paper; hidden: number[]; onChange: (h: number[]) => void; withAuthors: boolean; onAuthors: () => void;
 }) {

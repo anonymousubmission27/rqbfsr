@@ -1,7 +1,3 @@
-// Official scores of the reviewers set against the semantics (dialog "Compare" of the semantics menu): the rating stands
-// for Acceptance, the three sub-scores for the three criteria (informativeness takes the place of contribution in the
-// ICLR 2027 form). Rescaled to [0, 1] on the scale of the review form of the edition.
-
 import { formOf, scoreNumber } from "./forum";
 import { ASPECTS, reviewThreads } from "./model";
 import type { Paper } from "./types";
@@ -9,7 +5,6 @@ import type { Paper } from "./types";
 export const REVIEW_KEYS = ["rating", "soundness", "presentation", "contribution"] as const;
 export type ReviewKey = (typeof REVIEW_KEYS)[number];
 
-/** Columns of the comparison tables: a fixed node of the graph and the official score of the reviewers for it. */
 export const COMPARE_COLS: { node: string; key: ReviewKey }[] = [
   { node: "Acceptance", key: "rating" },
   ...ASPECTS.map(a => ({ node: a, key: a.toLowerCase() as ReviewKey })),
@@ -23,15 +18,11 @@ export interface ReviewerScore {
 }
 
 export interface ReviewerMeans {
-  /** reviewers counted (those shown in the graph) */
   reviewers: ReviewerScore[];
-  /** mean of the normalised scores over the reviewers counted */
   mean: Values;
-  /** [min, max] of each score in the review form */
   scales: Partial<Record<ReviewKey, [number, number]>>;
 }
 
-/** The reviewers of a paper with the scores of their reviews. */
 function rawReviewers(p: Paper): { name: string; raw: Values }[] {
   return reviewThreads(p).map(t => {
     const s = t.messages[0].review_scores ?? {};
@@ -45,10 +36,6 @@ const mean = (vs: (number | null)[]): number | null => {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 };
 
-/**
- * Normalised scores of the reviewers of a paper and their mean, without the reviewers whose threads are hidden in the
- * graph (hidden: thread names, e.g. "Reviewer_ivZq").
- */
 export function reviewerMeans(p: Paper, hidden: ReadonlySet<string>): ReviewerMeans {
   const all = rawReviewers(p);
   const form = formOf(p);
@@ -73,23 +60,16 @@ export function reviewerMeans(p: Paper, hidden: ReadonlySet<string>): ReviewerMe
   };
 }
 
-/** One reviewer in the detail of a mean: original score, its normalisation (null without a scale) and the value. */
 export interface DetailRow { name: string; raw: number | null; formula: string | null; norm: number | null }
 export interface ReviewerDetail {
   key: ReviewKey;
-  /** [min, max] of the scale used for the normalisation */
   scale: [number, number] | null;
   rows: DetailRow[];
-  /** the normalised values counted in the mean, their sum and the mean */
   values: number[];
   sum: number;
   mean: number | null;
 }
 
-/**
- * Detail of the mean of the reviewers for a score, for the hover cards: each reviewer's original value, its min-max
- * normalisation on the scale ((value - min) / (max - min)), then the sum and the mean.
- */
 export function reviewerDetail(rev: ReviewerMeans, k: ReviewKey): ReviewerDetail {
   const scale = rev.scales[k] ?? null;
   const rows = rev.reviewers.map(r => ({

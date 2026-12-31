@@ -1,11 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-/** Button with a drop-down panel (closes on outside click and Esc). */
 export default function Menu({ label, children, align = "right", title }: { label: ReactNode; children: ReactNode; align?: "left" | "right"; title?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  // the panel is moved back inside the window when it would come out of it (button near an edge, narrow screen)
   const [shift, setShift] = useState(0);
   useLayoutEffect(() => {
     if (!open || !panel.current) { setShift(0); return; }

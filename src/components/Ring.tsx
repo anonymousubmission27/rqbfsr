@@ -4,25 +4,17 @@ import { META, REVIEWERS_MEAN, graphIndex, ownerOf, reviewThreads, stanceId } fr
 import type { Role } from "../lib/roles";
 import { outcomeWord, type Paper, type RelationLabel } from "../lib/types";
 
-// The two graphs of a paper drawn as a ring. Every sector is one thread: a reviewer (their arguments, the three criteria,
-// the authors' replies) or the meta-review (its arguments and its own criteria). Dots are arguments, chords relations, and
-// no chord ever leaves its sector. The program chair, who writes no argument, is the circle around all of them. In the middle, the value of what is lit. A role lights up what it looks at.
-
 const R = 100;
 type Side = "rev" | "auth" | "meta" | "asp";
 interface Dot { id: string; x: number; y: number; side: Side; thread: number | "META" }
 interface Chord { d: string; l: RelationLabel; thread: number | "META"; auth: boolean }
 interface Arc { side: Side; thread: number | "META"; d: string; key: string }
-/** text: the path under the name, read from left to right also in the lower half; line: what is left of the sector around it */
 interface Tag { thread: number | "META"; label: string; text: string; line: string }
 
 const at = (a: number, r: number): [number, number] => [+(r * Math.sin(a)).toFixed(2), +(-r * Math.cos(a)).toFixed(2)];
 
-/** Radius of the circle of the program chair, and half the opening left for its name. */
 const CHAIR = R + 29, NAME = 0.27;
-/** Radius of the names of the threads, written in a line that follows their sector. */
 const NAMES = R + 17;
-/** Arc from angle a to angle b (clockwise if b > a). */
 const arcPath = (a: number, b: number, r: number) => { const [x0, y0] = at(a, r), [x1, y1] = at(b, r); return `M${x0} ${y0}A${r} ${r} 0 ${Math.abs(b - a) > Math.PI ? 1 : 0} ${b > a ? 1 : 0} ${x1} ${y1}`; };
 
 function build(p: Paper) {
@@ -33,7 +25,6 @@ function build(p: Paper) {
     { thread: "META" as const, label: "Meta-review", sides: (["meta", "asp"] as Side[]) },
   ].map(x => ({ ...x, groups: x.sides.map(side => ({ side, list: nodes.filter(n => n.kind === side && n.thread === x.thread && !n.leak) })).filter(q => q.list.length) }))
     .filter(x => x.groups.some(q => q.side !== "asp"));
-  // a criterion takes the room of three arguments; every sector has a minimum width, to stay readable
   const size = (q: { side: Side; list: unknown[] }) => q.list.length * (q.side === "asp" ? 3 : 1);
   const IN = 0.045, GAP = 0.2;
   const weight = (x: (typeof sectors)[number]) => Math.max(16, x.groups.reduce((k, q) => k + size(q), 0));
@@ -64,7 +55,6 @@ function build(p: Paper) {
     const s = angle.get(e.s), t = angle.get(e.t);
     if (s == null || t == null) continue;
     const [x0, y0] = at(s, R - 4), [x1, y1] = at(t, R - 4);
-    // the wider the chord, the deeper it goes; the middle stays free for the value
     const deep = 0.9 - 0.45 * Math.min(1, Math.abs(s - t) / 1.4), [cx, cy] = at((s + t) / 2, R * deep);
     const n = g.node[e.s];
     chords.push({ d: `M${x0} ${y0}Q${cx} ${cy} ${x1} ${y1}`, l: e.l, thread: n.thread as number | "META", auth: n.kind === "auth" || g.node[e.t].kind === "auth" });
@@ -73,11 +63,10 @@ function build(p: Paper) {
   return { dots, arcs, tags, chords, v, owner: new Map(reviews.map(t => [t.i, ownerOf(t)])) };
 }
 
-interface Props { paper: Paper; role?: Role | null; reviewer?: number | null; labels?: boolean; /** in the middle, the decision of the venue instead of the predicted one */ decided?: boolean; className?: string }
+interface Props { paper: Paper; role?: Role | null; reviewer?: number | null; labels?: boolean; decided?: boolean; className?: string }
 
 function Ring({ paper, role = null, reviewer = null, labels = false, decided = false, className = "" }: Props) {
   const { dots, arcs, tags, chords, v, owner } = useMemo(() => build(paper), [paper]);
-  // the program chair, in the ring with the names: the threads go out, only the circle around them and the decision stay
   const chair = role === "chair" && labels, all = !chair && (role == null || role === "external" || role === "chair");
   const lit = (thread: number | "META") => !chair && (all || (role === "meta" ? thread === "META" : thread !== "META" && (role !== "reviewer" || reviewer == null || thread === reviewer)));
   const dim = (on: boolean) => (on ? "" : " dim");

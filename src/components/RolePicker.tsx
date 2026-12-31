@@ -13,7 +13,6 @@ import TaggedText from "./TaggedText";
 const none = () => null;
 const many = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
-/** The choice of the perspective: one line each, next to the ring, which lights up what that perspective looks at. */
 export default function RolePicker({ year, paper }: { year: Year; paper: Paper }) {
   const reviews = reviewThreads(paper);
   const [lit, setLit] = useState<{ role: Role; reviewer: number | null } | null>(null);
@@ -21,7 +20,6 @@ export default function RolePicker({ year, paper }: { year: Year; paper: Paper }
     const f = () => setLit({ role, reviewer });
     return { onMouseEnter: f, onFocus: f };
   };
-  // the same counts as in the list of the papers
   const messages = paper.threads.reduce((k, t) => k + t.messages.length, 0);
   const args = reviews.reduce((k, t) => k + t.messages.reduce((n, m) => n + countAC(m.text), 0), countAC(paper.metareview?.text));
   const to = (role: Role, reviewer: number | null = null) => hrefOf({ year, paper: paper.paper_id, role, reviewer });

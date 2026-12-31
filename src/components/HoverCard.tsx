@@ -2,10 +2,6 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { ReviewerDetail } from "../lib/compare";
 
-/**
- * A value with a card shown at once on hover (and on keyboard focus): unlike the native title, it appears without
- * delay, holds a formatted formula and is never cut by a scrolling table (it is placed in a portal, inside the window).
- */
 export default function HoverCard({ card, children }: { card: ReactNode; children: ReactNode }) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<DOMRect | null>(null);
@@ -19,7 +15,6 @@ export default function HoverCard({ card, children }: { card: ReactNode; childre
   );
 }
 
-/** The card below the anchor, or above it when there is no room; always inside the window. */
 function Card({ at, children }: { at: DOMRect; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [xy, setXy] = useState({ x: at.left, y: at.bottom + 6 });
@@ -37,7 +32,6 @@ function Card({ at, children }: { at: DOMRect; children: ReactNode }) {
 
 const f4 = (v: number) => v.toFixed(4);
 
-/** Card of the mean of the reviewers: original score -> normalisation -> value, then the mean written out. */
 export function ReviewerFormula({ d }: { d: ReviewerDetail }) {
   return (
     <div className="hc-formula">
@@ -69,7 +63,6 @@ export function ReviewerFormula({ d }: { d: ReviewerDetail }) {
   );
 }
 
-/** Card of the mean of the semantics for a node: the value of each semantics, then the mean written out. */
 export function SemMeanFormula({ node, rows }: { node: string; rows: { label: string; v: number | null }[] }) {
   const xs = rows.map(r => r.v).filter((v): v is number => v != null && Number.isFinite(v));
   const sum = xs.reduce((a, b) => a + b, 0);

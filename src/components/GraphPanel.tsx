@@ -10,35 +10,26 @@ import Icon from "./Icon";
 interface Props {
   paper: Paper;
   g: GraphIndex;
-  /** the graph of the meta-review is shown */
   withMeta: boolean;
-  /** graph shown with the arguments of the authors, or without them */
   withAuthors: boolean;
-  /** final value of criteria, stances and Acceptance */
   top: Record<string, number> | null;
-  /** threads (reviewers) left out of the graph */
   hiddenThreads: number[];
-  /** polarities of the reviewer arguments left out of the graph */
   hidePol: Polarity[];
   sel: string | null;
   edgeSel: string | null;
   back: string | null;
   scoreCols: string[];
-  /** initial weights of the criteria */
   aspW: AspectWeights;
-  /** semantics applied to the graph: its updated weights are shown after the scores */
   sem: SemResult | null;
   onSelect: (nid: string) => void;
   onBack: () => void;
   onShowInText: (nid: string) => void;
   onHoverEdge: (eid: string, on: boolean) => void;
-  /** "paths" mode: the chains through the selected node */
   chains: Record<ChainDir, ChainSet> | null;
   pinned: ChainRef | null;
   onHoverChain: (r: ChainRef | null) => void;
   onPinChain: (r: ChainRef) => void;
   onStepChain: (d: 1 | -1) => void;
-  /** class of nodes highlighted in the graph (shared with the legend) */
   hiClass: NodeClass | null;
   onToggleClass: (k: NodeClass) => void;
 }
@@ -49,7 +40,6 @@ const KEYS: [string, string][] = [
 
 const snip = (s: string, k: number) => (s.length > k ? `${s.slice(0, k)}…` : s);
 
-/** Side panel of the graph: overview, or the details of the selected node or edge. */
 export default function GraphPanel({
   paper, g, withMeta, withAuthors, top, hiddenThreads, hidePol, sel, edgeSel, back, scoreCols, aspW, sem, onSelect, onBack, onShowInText, onHoverEdge,
   chains, pinned, onHoverChain, onPinChain, onStepChain, hiClass, onToggleClass,

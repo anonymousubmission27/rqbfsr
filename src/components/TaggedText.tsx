@@ -6,15 +6,11 @@ import type { GraphIndex } from "../lib/types";
 interface Props {
   text: string;
   tid: string;
-  /** graph of the paper; components that are not nodes (threads outside the graph) are only highlighted */
   g: GraphIndex;
   score: (nid: string) => number | null;
   aspect: (nid: string) => string | null;
-  /** click on an argument; absent: the arguments are not links */
   onOpen?: (nid: string) => void;
-  /** what the click does, for the tooltip */
   openTo?: string;
-  /** render the Markdown of the text (otherwise plain text with its line breaks) */
   markdown?: boolean;
 }
 
@@ -26,16 +22,11 @@ interface Ctx {
   aspect: (nid: string) => string | null;
   onOpen?: (nid: string) => void;
   openTo: string;
-  /** first and last character of each component that is drawn on screen */
   first: Map<string, number>;
   last: Map<string, number>;
   key: { n: number };
 }
 
-/**
- * Text of a message with its argumentative components highlighted (in the colour of who writes, in two alternating tints) and linked to the graph.
- * With markdown, a component crossing paragraphs or list items is drawn as several pieces that highlight together.
- */
 function TaggedText({ text, tid, g, score, aspect, onOpen, openTo = "open in the graph", markdown = true }: Props) {
   const parsed = useMemo(() => {
     const P = stripTags(text.trim());
@@ -51,11 +42,9 @@ function TaggedText({ text, tid, g, score, aspect, onOpen, openTo = "open in the
     }
     return { P, blocks, first, last };
   }, [text, markdown]);
-  // formulas are typeset once KaTeX is loaded (shown as raw text until then)
   useKatex(useMemo(() => !!parsed.blocks && hasMath(parsed.blocks), [parsed]));
 
   const ctx: Ctx = { ...parsed, tid, g, score, aspect, onOpen, openTo, key: { n: 0 } };
-  // pieces of the same component light up together
   const hover = (e: MouseEvent<HTMLDivElement>, on: boolean) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>(".ac[data-ac]");
     if (!el) return;
@@ -109,7 +98,6 @@ function renderInlines(xs: Inline[], c: Ctx): ReactNode[] {
       case "text": return <span key={k}>{pieces(x.s, x.e, c)}</span>;
       case "code": return <code key={k} className="md-code">{pieces(x.s, x.e, c)}</code>;
       case "math": {
-        // typeset with KaTeX (as MathJax on OpenReview); inside one component it stays highlighted and clickable
         const html = tex(c.P.text.slice(x.s, x.e), x.display);
         const owners = new Set(c.P.owner.slice(x.s, x.e));
         if (html == null || owners.size > 1) {
@@ -130,7 +118,6 @@ function renderInlines(xs: Inline[], c: Ctx): ReactNode[] {
   });
 }
 
-/** A range of the bare text, split where the owning component (or the leakage) changes. */
 function pieces(s: number, e: number, c: Ctx): ReactNode[] {
   const out: ReactNode[] = [];
   const L = c.P.leak;
@@ -149,7 +136,6 @@ function pieces(s: number, e: number, c: Ctx): ReactNode[] {
   return out;
 }
 
-/** A piece of a leakage of the meta-review (the area chair's decision): linked to its node. */
 function LeakPiece({ lk, text, c, first }: { lk: string; text: string; c: Ctx; first: boolean }) {
   const nid = nodeId(c.tid, lk);
   const n = c.g.node[nid];
@@ -166,15 +152,10 @@ function LeakPiece({ lk, text, c, first }: { lk: string; text: string; c: Ctx; f
   );
 }
 
-// the ES module of KaTeX has only a default export, while its types declare the functions as named exports
 type Katex = Pick<typeof import("katex"), "renderToString">;
 let katexLib: Katex | null = null;
 let katexLoad: Promise<Katex> | null = null;
 
-/**
- * KaTeX and its stylesheet (fonts included) are downloaded only when a text with formulas is shown: most papers have
- * none, and the library is most of the weight of the start-up code. A failed download is tried again next time.
- */
 function loadKatex(): Promise<Katex> {
   katexLoad ??= Promise.all([import("katex"), import("katex/dist/katex.min.css")])
     .then(([m]) => (katexLib = (m as unknown as { default: Katex }).default))
@@ -182,24 +163,22 @@ function loadKatex(): Promise<Katex> {
   return katexLoad;
 }
 
-/** Loads KaTeX when needed and re-renders the text once it is there. */
 function useKatex(needed: boolean): void {
   const [, setReady] = useState(!!katexLib);
   useEffect(() => {
     if (!needed || katexLib) return;
     let live = true;
-    loadKatex().then(() => { if (live) setReady(true); }, () => { /* formulas stay as raw text */ });
+    loadKatex().then(() => { if (live) setReady(true); }, () => { });
     return () => { live = false; };
   }, [needed]);
 }
 
 const hasMath = (bs: Block[]): boolean => leaves(bs).some(r => "t" in r && r.t === "math");
 
-// formulas typeset by KaTeX, shared by every paper: bounded, the oldest entries are dropped first (insertion order)
 const texCache = new Map<string, string | null>();
 const TEX_CACHE_MAX = 500;
 function tex(src: string, display: boolean): string | null {
-  if (!katexLib) return null; // not loaded yet: raw text for now, typeset at the next render
+  if (!katexLib) return null;
   const katex = katexLib;
   const key = `${display ? "D" : "I"}${src}`;
   if (!texCache.has(key)) {
@@ -218,7 +197,6 @@ function tex(src: string, display: boolean): string | null {
 function AcPiece({ ac, s, e, text, c, children }: { ac: string; s: number; e: number; text: string; c: Ctx; children?: ReactNode }) {
   const nid = nodeId(c.tid, ac);
   const n = c.g.node[nid];
-  // the colour says whose argument it is, as everywhere on the site; two tints of it tell neighbours apart
   const tint = `${Number(ac.slice(2)) % 2 ? "a" : "b"}${n ? ` by-${n.kind}` : ""}`;
   const isFirst = c.first.get(ac) === s;
   const isLast = (c.last.get(ac) ?? -1) >= s && (c.last.get(ac) ?? -1) < e;

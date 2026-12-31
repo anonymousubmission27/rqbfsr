@@ -13,7 +13,6 @@ const SORTS: [Sort, string][] = [
 interface Filters { q: string; area: string; outcome: boolean; decision: "" | "Accept" | "Reject"; sort: Sort; shown: number; scroll: number }
 const PAGE = 40;
 const NONE: Filters = { q: "", area: "", outcome: false, decision: "", sort: "match", shown: PAGE, scroll: 0 };
-/** The search of each edition is kept while the site is open: back from a paper, the list is as it was left. */
 const kept = new Map<Year, Filters>();
 
 const spread = (p: PaperEntry) => {
@@ -32,7 +31,6 @@ export default function PaperPicker({ year }: { year: Year }) {
   const ts = useMemo(() => terms(q), [q]);
   const papers = index.value?.papers;
 
-  // matches of the text, before the filter on the topic: the counts beside the topics follow the search
   const found = useMemo(() => (papers ?? []).flatMap(p => {
     if (f.decision && p.decision !== f.decision) return [];
     const rank = ts.length ? matchRank(p, ts) : 0;
@@ -56,7 +54,6 @@ export default function PaperPicker({ year }: { year: Year }) {
     return l.sort(by[f.sort]).map(x => x.p);
   }, [found, f.area, f.sort]);
 
-  // back to where the list was left
   const ready = !!papers;
   useEffect(() => { if (ready) box.current?.scrollTo(0, latest.current.scroll); }, [ready]);
   useEffect(() => () => { kept.set(year, latest.current); }, [year]);
@@ -125,7 +122,7 @@ export default function PaperPicker({ year }: { year: Year }) {
               {list.slice(0, f.shown).map(p => (
                 <li key={p.id}>
                   <div className="paper-main">
-                    <p className="paper-area">{sentence(p.area)}{f.outcome && <span className={`outcome ${p.decision}`}>{p.decision}</span>}</p>
+                    <p className="paper-area">{sentence(p.area)}{p.cited && <span className="cited">Cited in our paper</span>}{f.outcome && <span className={`outcome ${p.decision}`}>{p.decision}</span>}</p>
                     <a className="paper-link" href={hrefOf({ year, paper: p.id })}>{mark(p.title, ts)}</a>
                     <p className="paper-tldr">{mark(plain(p.tldr) || `${plain(p.abstract).slice(0, 220)}…`, ts)}</p>
                     {p.keywords.length > 0 && (
@@ -151,10 +148,8 @@ export default function PaperPicker({ year }: { year: Year }) {
 }
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** Without the asterisks of the emphasis. */
 const plain = (s: string) => s.replace(/(\*{1,2})(?=\S)([^*]+?)\1/g, "$2");
 
-/** The final ratings of the reviewers: the mean, and one tile each, from red (lowest of the scale) to green. */
 function Ratings({ of, min, max }: { of: (number | null)[]; min: number; max: number }) {
   const m = mean(of);
   return (
@@ -168,7 +163,6 @@ function Ratings({ of, min, max }: { of: (number | null)[]; min: number; max: nu
   );
 }
 
-/** The terms found, highlighted (only when folding keeps the length, so that the positions are the same). */
 function mark(s: string, ts: string[]): ReactNode {
   const h = fold(s);
   if (!ts.length || h.length !== s.length) return s;

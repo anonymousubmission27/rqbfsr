@@ -16,9 +16,7 @@ interface Props {
   scoreCols: string[];
   meta: MetaScore;
   settings: SemSettings;
-  /** initial weights of the criteria */
   aspW: AspectWeights;
-  /** threads (reviewers) hidden in the graph: left out of the mean of the reviewers too */
   hiddenThreads: number[];
   onClose: () => void;
 }
@@ -27,18 +25,12 @@ const semStyle = (v: number) => { const c = semColor(v); return { background: c.
 export const Val = ({ v }: { v: number | null | undefined }) =>
   (v == null ? <span className="muted">–</span> : <span className="sem-val" style={semStyle(v)}>{fmtScore(+v.toFixed(3))}</span>);
 
-/**
- * Comparison of the gradual semantics: the Acceptance and the three criteria (mean of the reviewers) with each semantics,
- * on the graph in use and with the same weights and parameters, and below the mean of the reviewers' normalised
- * official scores (rating for Acceptance).
- */
 export default function CompareDialog({ paper, g, col, scoreCols, meta, settings, aspW, hiddenThreads, onClose }: Props) {
   const [res, setRes] = useState<CompareResult | null>(null);
   const [status, setStatus] = useState<SemStatus | null>("running");
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  // computed when the dialog opens, and again when the graph or the weights change behind it
   useEffect(() => {
     let live = true;
     setStatus("running");
@@ -54,7 +46,6 @@ export default function CompareDialog({ paper, g, col, scoreCols, meta, settings
     () => new Set(paper.threads.filter(t => hiddenThreads.includes(t.i)).map(t => t.name)), [paper, hiddenThreads]);
   const rev = useMemo(() => reviewerMeans(paper, hiddenNames), [paper, hiddenNames]);
   const nHidden = hiddenNames.size;
-  // mean of the gradual semantics for each column, over the semantics computed (those not converged included)
   const semMean = useMemo(() => {
     const out: Record<string, number | null> = {};
     for (const c of COLS) {
@@ -63,12 +54,10 @@ export default function CompareDialog({ paper, g, col, scoreCols, meta, settings
     }
     return out;
   }, [res]);
-  // value of each semantics for a node, for the card of the mean
   const semRows = (node: string) => COMPARE_RUNS.map(run => ({
     label: run.label, v: res?.rows.find(r => r.key === run.key)?.values[node] ?? null,
   }));
 
-  // Esc closes; the other keys do not reach the shortcuts of the graph behind the dialog
   const closeBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     closeBtn.current?.focus();
@@ -80,16 +69,12 @@ export default function CompareDialog({ paper, g, col, scoreCols, meta, settings
     return () => removeEventListener("keydown", key, true);
   }, [onClose]);
 
-  // while the dialog is open nothing behind it moves: the wheel / trackpad and the touch gestures scroll at most the
-  // table of the dialog (never the page or the graph), and a click outside closes it only once it is complete (the
-  // release of the button does not reach the graph either)
   const veil = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const downOnVeil = useRef(false);
   useEffect(() => {
     const el = veil.current;
     if (!el) return;
-    // a scroll that the dialog cannot take (outside it, or at the end of its scroll) is not passed on to the page
     const scrollable = (target: EventTarget | null, dy: number, dx: number) => {
       for (let n = target as HTMLElement | null; n && n !== el; n = n.parentElement) {
         const y = n.scrollHeight > n.clientHeight && /(auto|scroll)/.test(getComputedStyle(n).overflowY);
@@ -121,7 +106,6 @@ export default function CompareDialog({ paper, g, col, scoreCols, meta, settings
   }, []);
   const outside = (target: EventTarget) => !box.current?.contains(target as Node);
 
-  // aggregation of a run: from its own params (DReLU), or those of the menu for the semantics that use them
   const paramsOf = (r: CompareRun) =>
     [usesParams(r.sem) && PARAMS_LABEL[r.params ?? settings.params], usesGamma(r.sem) && `γ ${settings.gamma}`].filter(Boolean).join(" · ") || "—";
   const notConverged = res?.rows.filter(r => !r.converged) ?? [];

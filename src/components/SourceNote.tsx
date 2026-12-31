@@ -3,9 +3,6 @@ import { openReviewUrl } from "../lib/forum";
 const LICENSE = "https://creativecommons.org/licenses/by/4.0/";
 const out = { target: "_blank", rel: "noopener noreferrer" };
 
-/** Source, license and changes of the texts (the attribution asked by CC BY), and how to have them removed.
- *  With a paper it is about its discussion, without it is about the whole site.
- *  The addresses of the authors go here once the paper is accepted. */
 export default function SourceNote({ id }: { id?: string }) {
   return (
     <p className="muted source-note">

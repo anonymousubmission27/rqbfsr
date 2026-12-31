@@ -13,10 +13,8 @@ import { hrefOf, readRoute, type Route } from "./lib/route";
 import type { Paper } from "./lib/types";
 
 export type Theme = "system" | "light" | "dark";
-/** Request to show a node in the text view: the counter makes repeated requests for the same node flash again. */
 export interface FlashRequest { nid: string; n: number }
 
-/** Loads something for a key; the result of an old key is never shown under a new one. */
 export function useLoad<T>(key: string | null, load: () => Promise<T>) {
   const [st, setSt] = useState<{ key: string | null; value?: T; error?: string }>({ key: null });
   const [again, setAgain] = useState(0);
@@ -26,7 +24,6 @@ export function useLoad<T>(key: string | null, load: () => Promise<T>) {
     setSt({ key });
     load().then(value => live && setSt({ key, value }), e => live && setSt({ key, error: e instanceof Error ? e.message : String(e) }));
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, again]);
   const now = st.key === key ? st : { value: undefined, error: undefined };
   return { value: now.value, error: now.error, retry: useCallback(() => setAgain(n => n + 1), []) };
@@ -54,7 +51,6 @@ export default function App() {
     return () => mq.removeEventListener("change", on);
   }, []);
   const dark = theme === "dark" || (theme === "system" && systemDark);
-  // the graph reads its colours from the CSS tokens: it is told about a theme only once this is on <html>
   const [appliedDark, setAppliedDark] = useState(dark);
   useLayoutEffect(() => {
     if (theme === "system") delete document.documentElement.dataset.theme;

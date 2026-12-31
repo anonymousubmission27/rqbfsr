@@ -1,12 +1,8 @@
-// The discussion of a paper read from its argument graphs: every point of a review with the replies of the authors and the
-// reaction of the reviewer, and the arguments of the meta-review with the criteria they act on.
-
 import { splitFields } from "./markdown";
 import { graphIndex, nodeId, parseTagged, reviewThreads } from "./model";
 import { STRENGTHS } from "./polarity";
 import type { GraphNode, Paper, RelationLabel, Thread } from "./types";
 
-/** contested: a reaction attacks a reply; accepted: the reactions only support; replied: no reaction; open: no reply */
 export type Status = "contested" | "open" | "replied" | "accepted";
 export const STATUSES: Status[] = ["contested", "open", "replied", "accepted"];
 export const STATUS_NAME: Record<Status, string> = {
@@ -38,7 +34,7 @@ export function discussionOf(p: Paper): Discussion {
   for (const t of reviewThreads(p)) {
     const m = t.messages[0];
     for (const f of splitFields(m.text)) {
-      if (f.label && /summary$/i.test(f.label)) continue; // what the paper does: neither a strength nor a criticism
+      if (f.label && /summary$/i.test(f.label)) continue;
       for (const seg of parseTagged(f.text)) {
         const node = seg.t === "ac" ? g.node[nodeId(m.tid, seg.ac)] : undefined;
         if (!node) continue;

@@ -29,7 +29,6 @@ jobs:
         with:
           path: dist
 
-  # a job of its own: the uploaded site is always registered before it is deployed
   deploy:
     needs: build
     runs-on: ubuntu-latest

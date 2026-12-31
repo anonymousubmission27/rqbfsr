@@ -1,6 +1,3 @@
-/* Style close to OpenReview (white pages, thin borders, square corners, bold field names), in blue instead of dark red.
-   Light by default; a dark version from the system preference unless a theme is picked (html[data-theme]).
-   Colours read by the graph (cytoscape) stay in hex. */
 :root {
   color-scheme: light;
   --bg: #ffffff;
@@ -176,7 +173,6 @@ a:hover { color: var(--accent-hover); text-decoration: underline; }
 .error { color: var(--reject); background: var(--reject-soft); border: 1px solid color-mix(in srgb, var(--reject) 25%, transparent); border-radius: 3px; padding: 8px 12px; margin: 10px 0 0; font-size: 13px; overflow-wrap: anywhere; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 
-/* ---------- controls (flat, bordered) */
 .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink); border-radius: 3px; padding: 4px 11px; font-size: 13px; cursor: pointer; line-height: 1.4; }
 .btn:hover { background: var(--fill-2); border-color: var(--muted); text-decoration: none; }
 .icon-btn { border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 3px; width: 30px; height: 30px; display: inline-grid; place-items: center; cursor: pointer; }
@@ -214,13 +210,9 @@ input[type=search]:focus { outline: none; border-color: var(--accent); box-shado
 .segmented.small button { font-size: 12px; padding: 2px 10px; }
 .inline-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 
-/* ---------- start screen */
-
-/* ---------- shell: navbar + sidebar + main */
 .shell { display: flex; flex-direction: column; height: 100%; }
 .app { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr); transition: grid-template-columns .2s ease; }
 .app.collapsed { grid-template-columns: 0 minmax(0, 1fr); }
-/* graph view: the list opens / closes at once, so the canvas is resized once instead of at every frame */
 .app.graph { transition: none; }
 .app.collapsed > .side { visibility: hidden; overflow: hidden; border-right: 0; }
 .main { overflow-y: auto; overflow-x: hidden; min-width: 0; min-height: 0; padding: 18px 36px 80px; background: var(--bg); }
@@ -228,17 +220,14 @@ input[type=search]:focus { outline: none; border-color: var(--accent); box-shado
 .main.wide { display: flex; flex-direction: column; padding: 12px 18px; overflow: hidden; }
 .main.wide > * { max-width: none; width: 100%; }
 
-/* ---------- sidebar: list of the papers */
 .side { background: var(--panel-2); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
 .searchfield input[type=search] { padding-right: 26px; }
 input[type=search]::-webkit-search-cancel-button { display: none; }
 
-/* ---------- view bar and paper header */
 .decision-value { font-weight: 700; }
 .decision-value.Accept { color: var(--accept); }
 .decision-value.Reject { color: var(--reject); }
 
-/* ---------- note content, as on OpenReview: "Field:" in bold, then the value */
 .note-content { display: grid; gap: 10px; }
 .note-field { min-width: 0; }
 .field-name { color: var(--brand-ink); font-weight: 700; margin-right: 6px; }
@@ -248,7 +237,6 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 .note-field.score .field-value .muted { font-weight: 400; }
 .field-value { min-width: 0; }
 
-/* ---------- forum */
 .forum { padding-bottom: 40px; }
 .forum-section-title { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .forum-section-title h3 { margin: 0; font-size: 18px; font-weight: 700; }
@@ -287,7 +275,6 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 .note-content { margin: 10px 0 0 26px; }
 .note.is-collapsed { padding-bottom: 10px; }
 
-/* menu (drop-down) */
 .menu { position: relative; }
 .menu-trigger { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); background: var(--panel); border-radius: 3px; padding: 4px 11px; font-size: 13px; cursor: pointer; }
 .menu-trigger:hover, .menu-trigger[aria-expanded="true"] { border-color: var(--muted); background: var(--fill-2); }
@@ -300,7 +287,6 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 .menu-item-text { display: grid; gap: 1px; }
 .menu-item-text .hint { font-size: 11.5px; color: var(--muted); }
 
-/* ---------- note text: Markdown as on OpenReview */
 .text { overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; }
 .text.plain { white-space: pre-wrap; }
 .text.md > :first-child { margin-top: 0; }
@@ -324,7 +310,6 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 .md-table th { background: var(--fill-2); font-weight: 700; }
 .md-table tr:nth-child(even) td { background: var(--panel-2); }
 
-/* argumentative components: the pieces of one component light up together */
 .hl .ac { border-radius: 2px; padding: 1px 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .hl .ac { --who: var(--line-strong); background: color-mix(in srgb, var(--who) 15%, transparent); box-shadow: inset 0 -1.5px 0 var(--who); }
 .hl .ac.b { background: color-mix(in srgb, var(--who) 27%, transparent); }
@@ -344,7 +329,6 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 .role-dot.asp { background: var(--node-asp); }
 .role-dot.dec { background: var(--accept); }
 
-/* ---------- graph view */
 .garea { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .garea:fullscreen { padding: 12px; background: var(--bg); }
 .gtoolbar { --ctl-h: 30px; display: flex; line-height: 1; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 10px; padding: 7px 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 3px; }
@@ -454,7 +438,6 @@ kbd { font: 11px "Noto Sans Mono", ui-monospace, monospace; border: 1px solid va
 .class-btn[aria-pressed="true"] { background: var(--accent-soft); }
 .class-btn code { font-size: 10.5px; }
 
-/* ---------- chains of support / attack (graph panel) */
 .chains { margin-top: 6px; }
 .chains-head { display: flex; align-items: center; justify-content: space-between; }
 .chain-nav { display: inline-flex; gap: 4px; }
@@ -477,7 +460,6 @@ kbd { font: 11px "Noto Sans Mono", ui-monospace, monospace; border: 1px solid va
 .chain-effect.s { background: var(--sup-soft); color: var(--sup); }
 .chain-effect.a { background: var(--att-soft); color: var(--att); }
 
-/* ---------- narrow screens */
 @media (max-width: 1100px) {
   .main.wide { overflow-y: auto; display: block; }
   .graph-wrap { grid-template-columns: minmax(0, 1fr); }
@@ -495,8 +477,6 @@ kbd { font: 11px "Noto Sans Mono", ui-monospace, monospace; border: 1px solid va
   .gsearch, .gsearch input { width: 100%; }
 }
 
-/* ---------- aspects of the reviewer arguments (ASAP-Review): Soundness in blues/greens, Presentation in amber,
-   Contribution in purple/pink, other in grey; "-soft" is the node fill, the plain token its border and the chip text */
 :root {
   --x-soundness_correctness: #3b5bdb; --x-soundness_correctness-soft: #dbe4ff;
   --x-substance: #0c8599; --x-substance-soft: #c5f6fa;
@@ -549,7 +529,6 @@ kbd { font: 11px "Noto Sans Mono", ui-monospace, monospace; border: 1px solid va
 .dot[class*="x-"] { background: var(--cs); box-shadow: inset 0 0 0 1.5px var(--c); }
 .icon.flip { transform: scaleX(-1); }
 
-/* ---------- semantics (toolbar menu, legend, tooltip) */
 .gsem { position: relative; display: inline-flex; }
 .gsem .spin { width: 11px; height: 11px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -584,14 +563,10 @@ kbd { font: 11px "Noto Sans Mono", ui-monospace, monospace; border: 1px solid va
 .sem-val { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 3px; border: 1px solid; font-variant-numeric: tabular-nums; }
 .sem-warn { font-size: 11.5px; color: var(--warn); background: var(--warn-soft); border-radius: 3px; padding: 3px 6px; }
 .sem-tip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-variant-numeric: tabular-nums; }
-/* link to another site: text + "open in a new tab" arrow */
 .sem-mini { display: inline-block; width: 48px; height: 8px; border-radius: 2px; vertical-align: middle; margin-left: 4px; }
-/* error inside a view (ErrorBoundary): the rest of the app keeps working */
 .view-error { display: grid; gap: 8px; justify-items: start; margin: 24px 0; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line-strong); border-left: 3px solid var(--reject); border-radius: 3px; }
 .view-error p { margin: 0; }
 .view-error-msg { max-width: 100%; overflow-wrap: anywhere; font-size: 12px; color: var(--reject); background: var(--reject-soft); padding: 4px 8px; border-radius: 3px; }
-/* normalised official scores in the header of the graph view */
-/* menu Thread of the graph: one check per reviewer */
 .gtoolbar .menu-trigger { height: var(--ctl-h); border-radius: 4px; color: var(--ink); padding: 0 8px 0 9px; }
 .gtoolbar .menu-trigger .icon { color: var(--muted); }
 .gtoolbar .menu-panel { line-height: 1.4; color: var(--ink); width: 300px; max-width: calc(100vw - 16px); white-space: normal; font-size: 13px; }
@@ -604,8 +579,6 @@ kbd { font: 11px "Noto Sans Mono", ui-monospace, monospace; border: 1px solid va
 .thread-foot { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 8px 14px 4px; margin-top: 4px; border-top: 1px solid var(--line); font-size: 11.5px; }
 .link-btn:disabled { color: var(--muted); cursor: default; text-decoration: none; }
 .sem-spin { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--muted); border-right-color: transparent; animation: spin .8s linear infinite; }
-/* class of an argument (classification label: critical, major, ...) */
-/* comparison of the semantics (dialog "Confronto" of the semantics menu): same panel as the menu, table as the legends */
 .gcompare-veil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .28); }
 .gcompare { width: min(1120px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: grid; gap: 16px; padding: 20px 24px; font-size: 15px; line-height: 1.4; color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .16); }
 .gcompare .lg-head > b { font-size: 19px; color: var(--brand-ink); }
@@ -628,13 +601,9 @@ kbd { font: 11px "Noto Sans Mono", ui-monospace, monospace; border: 1px solid va
 .gcompare td .small { font-size: 12.5px; }
 .gcompare-foot { display: grid; gap: 4px; font-size: 13px; line-height: 1.45; }
 
-/* page "Semantics": every semantics for every paper */
-
-/* page of its own (Semantics): full width under the navbar, no paper list */
 .page { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 28px 60px; background: var(--bg); }
 @media (max-width: 760px) { .page { padding: 12px 16px 40px; } }
 
-/* hover card: formula of a mean, shown at once on hover / focus */
 .hc-anchor { display: inline-flex; align-items: center; gap: 4px; cursor: help; border-radius: 3px; outline: none; }
 .hc-anchor:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
 .hc-card { position: fixed; z-index: 100; max-width: min(560px, calc(100vw - 16px)); padding: 10px 12px; font-size: 12.5px; line-height: 1.45; color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); pointer-events: none; max-height: calc(100vh - 16px); overflow: hidden; }
@@ -646,22 +615,15 @@ kbd { font: 11px "Noto Sans Mono", ui-monospace, monospace; border: 1px solid va
 .hc-formula td { padding: 3px 14px 3px 0; border: 0; white-space: nowrap; background: none; }
 .hc-mean { padding-top: 6px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
-/* page "Semantics": settings and agreement */
-/* classification boxes under the agreement: Acceptance vs decision (left), criteria in three classes (right) */
 .delta { margin-left: 4px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .delta.near { color: var(--accept); }
 .delta.far { color: var(--reject); }
 .hc-formula td.muted { white-space: normal; min-width: 220px; }
 
-/* page "Semantics" > "Prompt" */
-
-/* page "Semantics" · Estimate: configuration, preview of the graph, agreement of the two Acceptances */
-
 
 a.link-btn { text-decoration: none; }
 a.link-btn:hover { text-decoration: underline; }
 
-/* leakages of the meta-review: passages that leak the area chair's decision */
 .leak { text-decoration: underline wavy; text-decoration-thickness: 1.5px; text-underline-offset: 3px; border-radius: 2px; }
 .leak.leak-accept { text-decoration-color: var(--accept); background: color-mix(in srgb, var(--accept) 12%, transparent); }
 .leak.leak-reject { text-decoration-color: var(--reject); background: color-mix(in srgb, var(--reject) 12%, transparent); }

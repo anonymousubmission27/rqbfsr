@@ -1,34 +1,3 @@
-# Semantics computation logic of argumentation-designer (backend/solveBAF.py), run in the browser by Pyodide.
-# Only the computation is taken: the ASP program of the BAF (extended attacks + encoding + labels) solved with clingo,
-# and the gradual semantics of QBAF. Left out: Flask API, temporary files, constraint filters.
-#
-# Changes to the original, and why:
-# - compute(): the program is passed to clingo as a string instead of a temporary file. In the browser there is no
-#   server folder to write to (the original writes to /var/www/compute/apxtemp/), and the program is the same text.
-# - aggregation(): the guard compares alpha_p. The original compares the function alpha_plus with 0, which is never
-#   true: every argument without attackers and supporters (every leaf of the graph) then divides 0 by 0 with params
-#   max / deltamax / deltasum. It is a typo: alpha_p is the value computed two lines above, beside alpha_m. With the
-#   original, DReLU · max fails with ZeroDivisionError on every graph of the papers (100 out of 100), and since the
-#   comparison asks for all its semantics in one request, the comparison would give no value at all.
-# - ddr(): the same function computed with logaddexp: log((1 + e^a) / (1 + e^b)) = logaddexp(0, a) - logaddexp(0, b).
-#   The original computes exp(100 * (z + 1)), which overflows when z > ~6 (an argument with many strong supporters)
-#   and gives inf / inf = NaN. Same values wherever the original works.
-# - to_stop_qbaf(): stops when no score moves by more than epsilon in either direction. The original looks only at
-#   increases, so it stops at the 3rd iteration while scores are still decreasing: a value reaches the end of a chain
-#   one step per iteration, so Acceptance, at the end of chains longer than 3, kept wrong values. Epsilon is a
-#   convergence threshold, which needs the change in both directions.
-# - compute_qbaf_with_results(): at most MAX_ITER iterations, and it also returns the number of iterations and
-#   whether the scores converged. With the stopping rule above a semantics may never converge on a cyclic graph (it
-#   can oscillate): the original would loop for ever and freeze the page. The interface says which papers did not
-#   converge and shows the values of the last iteration.
-# - compute_qbaf_with_results(): the facts mean(F, S, w) of the viewer, a node whose strength is the weighted mean of
-#   other nodes (the final criteria as the mean of the reviewers' meta-nodes; the criteria mix of the Test view),
-#   the facts vote(F, S, thr, tie, w, rule), a node that is a vote of other nodes, and disc(F, up, c1, ..., ck), a
-#   node whose mean is discretized into classes, and pqb(F, S, c), a node that is the decision QBAF of PeerArg over
-#   other nodes (custom graph).
-#   They are features of the viewer that the original does not have; without such facts nothing changes.
-# - eul() / mlp(): the initial weight is kept within [EUL_MLP_EPS, 1 - EUL_MLP_EPS], see SWITCH_BACK below.
-#
 # MIT License - Copyright (c) 2026 DIMES - Università degli Studi della Calabria
 # https://github.com/frankthequeen/argumentation-designer
 #
@@ -49,21 +18,13 @@ import math
 import clingo
 import numpy as np
 
-# Euler and MLP-based: an initial weight of exactly 0 or 1 is a fixed point of their formulas (Euler gives 1 - 1 = 0
-# or 1 - 0 = 1 whatever the attacks and supports; MLP-based returns it as it is), so a node starting at 0 or 1 never
-# moves: with the default weights (criteria 1, Acceptance 0) the two semantics give the criteria 1 and Acceptance 0 on
-# every paper, and they could not be compared with the others. Here the initial weight is kept within
-# [EUL_MLP_EPS, 1 - EUL_MLP_EPS].
-# SWITCH_BACK = True goes back to the original formulas of argumentation-designer.
 SWITCH_BACK = False
 EUL_MLP_EPS = 0.1
 
 
 def base_weight(tau):
-    """Initial weight used by eul() and mlp(): as it is with SWITCH_BACK, else kept away from 0 and 1."""
     return tau if SWITCH_BACK else min(max(tau, EUL_MLP_EPS), 1 - EUL_MLP_EPS)
 
-# ---------- extension-based semantics (BAF), in ASP
 
 EXTENDED_ATTACKS = """
 reaches(X,Y) :- support(X,Y).
@@ -90,7 +51,6 @@ def quiet_logger(msg, code):
 
 
 def compute(graph, encoding):
-    """Labelings of the BAF `graph` (arg/1, att/2, support/2) under the semantics `encoding` (the .dl text)."""
     ctl = clingo.Control(logger=quiet_logger)
     ctl.configuration.solve.models = 0
     ctl.add("base", [], graph + "\n" + EXTENDED_ATTACKS + encoding + "\n" + LABELS)
@@ -102,7 +62,6 @@ def compute(graph, encoding):
             results.append(str(m))
     return results
 
-# ---------- gradual semantics (QBAF)
 
 def parse_qbaf_from_string(input_data):
     initial_scores = {}
@@ -149,8 +108,6 @@ def parse_qbaf_from_string(input_data):
 
 
 def parse_means(input_data):
-    """mean(F, S, w).: the strength of F is the mean of the strengths of its sources S, weighted by w (viewer: the final
-    criteria of the 3-A view as the mean of the reviewers' meta-nodes). Returns {F: [(S, w), ...]}."""
     means = {}
     for line in input_data.strip().splitlines():
         line = line.strip()
@@ -161,11 +118,6 @@ def parse_means(input_data):
 
 
 def parse_votes(input_data):
-    """vote(F, S, thr, tie, w, rule).: F is a vote of its sources S (viewer, custom graph), each source a voter with
-    weight w. rule 0, weighted majority: a source votes accept when its strength is >= thr, F is 1 when the weight of
-    the accept votes is above that of the reject votes; rule 1, sum of the scores: F is 1 when sum(w * (strength - thr))
-    is above 0 (with discretized sources the five-level majority of PeerArg); rule 2, unanimity: F is 1 when every
-    voter accepts. A tie (equal weights, a sum of 0) gives 1 only when tie is 1. Returns {F: (thr, tie, rule, [(S, w)])}."""
     votes = {}
     for line in input_data.strip().splitlines():
         line = line.strip()
@@ -195,9 +147,6 @@ def vote_score(vote, score, t):
 
 
 def parse_discs(input_data):
-    """disc(F, up, c1, ..., ck).: the mean of F (its mean facts) falls in one of k + 1 classes split by the ascending
-    cuts c1..ck; F takes the value i / k of its class i (0 the lowest). A mean equal to a cut goes to the class above
-    when up is 1, below otherwise. Returns {F: (up, [c1, ...])}."""
     discs = {}
     for line in input_data.strip().splitlines():
         line = line.strip()
@@ -214,9 +163,6 @@ def disc_value(disc, v):
 
 
 def parse_pqbs(input_data):
-    """pqb(F, S, c).: F is the decision QBAF of PeerArg (arXiv 2409.16813) over its sources S (viewer, custom graph):
-    every source is an argument of base 2|s - c| (at most 1) that attacks F when its strength s is below c and supports
-    it otherwise; F keeps its own base. Returns {F: (c, [S, ...])}."""
     pqbs = {}
     for line in input_data.strip().splitlines():
         line = line.strip()
@@ -228,8 +174,6 @@ def parse_pqbs(input_data):
 
 
 def pqb_score(a, pqb, score, t, sem, params, gamma):
-    """One step of the semantics on the decision QBAF of PeerArg: the arguments of the sources are leaves, so their
-    strength is their base and one step gives the final strength of the decision (with the strengths of time t)."""
     c, sources = pqb
     strength, att, sup = {a: [score[a][0]]}, [], []
     for i, x in enumerate(sources):
@@ -286,7 +230,6 @@ def aggregation(a, t, attackers, supporters, score, weights_rel, mode):
         return alpha * abs(alpha) / max(alpha_p, alpha_m)
     return alpha * abs(alpha) / (alpha_p + alpha_m)
 
-# SEMANTICS
 
 def eul(a, t, attackers, supporters, score, weights_rel, params=None, gamma=None):
     tau_a = base_weight(score[a][0])
@@ -380,7 +323,6 @@ def compute_qbaf_with_results(content, sem, params=None, gamma=None, epsilon=1e-
         return {a: float(score[a][t]) for a in attackers.keys()}, t, converged
     return {a: float(f"{float(score[a][t]):.3f}") for a in attackers.keys()}, t, converged
 
-# ---------- entry points of the viewer
 
 def run_ext(content, encoding):
     return json.dumps(compute(content, encoding))

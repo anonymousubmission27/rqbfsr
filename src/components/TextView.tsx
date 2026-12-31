@@ -19,32 +19,23 @@ interface Props {
   onOpenNode?: (nid: string) => void;
   flash: FlashRequest | null;
   onFlashDone: () => void;
-  /** thread shown at first: its number, or "all" */
   initialFilter?: string;
 }
 
 type Sort = "old" | "new";
 
-/** Options of the text shared by every note. */
 interface TextOpts {
   g: GraphIndex;
   markdown: boolean;
   score: (nid: string) => number | null;
   aspect: (nid: string) => string | null;
   onOpen?: (nid: string) => void;
-  /** "Submission25568" */
   submission: string;
-  /** scores of the review form of the edition */
   form: ScoreInfo[];
 }
 
-/** "flag_for_ethics_review" -> "Flag For Ethics Review" (the title used in the text of the fields). */
 const fieldTitle = (key: string) => key.replace(/_/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
 
-/**
- * The discussion as an OpenReview forum: the decision and the meta-review, then every official review with the
- * fields of its form in order (Summary, Soundness, ..., Code Of Conduct) and the replies nested below it.
- */
 export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, onOpenNode, flash, onFlashDone, initialFilter = "all" }: Props) {
   const [hl, setHl] = usePref("hl", true);
   const [ids, setIds] = usePref("ids", false);
@@ -53,7 +44,6 @@ export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, onO
   const [showScores, setShowScores] = usePref("text-scores", false);
   const [showAspects, setShowAspects] = usePref("aspects", true);
   const [sort, setSort] = usePref<Sort>("forum-sort", "new", oneOf("old", "new"));
-  // authors' rebuttals and meta-review shown or hidden: in the forum both always start shown (independent of the graph)
   const [showAuthors, setShowAuthors] = useState(true);
   const [showMeta, setShowMeta] = useState(true);
   const keep = useCallback((m: Message) => showAuthors || m.speaker !== "author", [showAuthors]);
@@ -68,11 +58,9 @@ export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, onO
   const aspect = useCallback((nid: string) => aspectOf(paper, nid), [paper]);
   const opts: TextOpts = { g, markdown, score, aspect, onOpen: onOpenNode, submission: "", form: formOf(paper) };
 
-  // threads with at least one message shown (a thread of authors' comments disappears without the authors)
   const visible = useMemo(() => paper.threads.filter(t => t.messages.some(keep)), [paper, keep]);
   const reviews = visible.filter(t => t.review !== false);
   const others = visible.filter(t => t.review === false);
-  // reply trees of the messages shown: the replies to a hidden message move up to its parent
   const trees = useMemo(() => new Map(paper.threads.map(t => [t.i, pruneTree(replyTree(t), keep)])), [paper, keep]);
   const allTids = useMemo(() => [
     ...(paper.metareview ? [paper.metareview.tid] : []),
@@ -85,12 +73,10 @@ export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, onO
     return n;
   }), []);
 
-  // a "show in text" request: show its thread, expand everything, then scroll to the component and flash it
   useEffect(() => {
     if (!flash) return;
     const n = g.node[flash.nid];
     if (n) {
-      // a component of a role that is hidden: show that role again
       if (n.kind === "auth" && !showAuthors) setShowAuthors(true);
       if (n.kind === "meta" && !showMeta) setShowMeta(true);
       if (typeof n.thread === "number" && filter !== "all" && filter !== String(n.thread)) setFilter(String(n.thread));
@@ -107,19 +93,17 @@ export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, onO
       els[0].scrollIntoView({ block: "center" });
       els.forEach(el => {
         el.classList.remove("flash");
-        void el.offsetWidth; // restart the animation
+        void el.offsetWidth;
         el.classList.add("flash");
       });
     }
     setPending(null);
   }, [pending, filter, collapsed]);
 
-  // a thread selected that is no longer shown (authors' comments hidden): back to all the threads
   useEffect(() => {
     if (filter !== "all" && !visible.some(t => String(t.i) === filter)) setFilter("all");
   }, [filter, visible]);
 
-  // ← → switch reviewer when one is selected
   useEffect(() => {
     if (filter === "all") return;
     const key = (e: KeyboardEvent) => {
@@ -142,7 +126,6 @@ export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, onO
   const shown = shownTop + shownThreads.reduce((k, t) => k + t.messages.filter(keep).length, 0);
   const allCollapsed = collapsed.size >= allTids.length;
   const top: ReactNode[] = [];
-  // the decision of the program chairs only with everyone; the meta-review unless "reviewers only"
   if (filter === "all" && showAuthors && showMeta && paper.decision_note) {
     top.push(
       <article key="decision" className="note top decision">
@@ -264,7 +247,6 @@ export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, onO
   );
 }
 
-/** The reply tree without the messages left out by keep: the replies to a removed message take its place. */
 function pruneTree(n: NoteNode, keep: (m: Message) => boolean): NoteNode[] {
   const children = n.children.flatMap(c => pruneTree(c, keep));
   return keep(n.m) ? [{ m: n.m, children }] : children;
@@ -313,7 +295,6 @@ function MessageNote({ t, m, opts, collapsed, onToggle, replies = 0, depth }: {
   );
 }
 
-/** The fields of a review in the order of its form; text fields as Markdown, the others "Name: value". */
 function ReviewFields({ m, opts }: { m: Message; opts: TextOpts }) {
   const parts = useMemo(() => splitFields(m.text), [m.text]);
   const byLabel = new Map(parts.filter(p => p.label).map(p => [p.label!, p]));
@@ -340,7 +321,6 @@ function ReviewFields({ m, opts }: { m: Message; opts: TextOpts }) {
       </div>,
     );
   }
-  // fields of the text that are not in the form order (or text before the first field)
   parts.filter(p => !p.label || !used.has(p.label))
     .forEach((p, k) => out.push(<TextField key={`x${k}`} label={p.label} text={p.text} tid={m.tid} opts={opts} />));
   return <>{out}</>;

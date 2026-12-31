@@ -1,5 +1,3 @@
-// Data of the site: public/data/<year>/index.json (list of the papers) and p/<paper id>.bin (one paper, gzipped JSON;
-// ".bin" so that no server declares a Content-Encoding for it).
 import { validateData } from "./model";
 import type { Decision, Paper } from "./types";
 import type { Year } from "./route";
@@ -7,6 +5,7 @@ import type { Year } from "./route";
 export interface PaperEntry {
   id: string; title: string; area: string; keywords: string[]; tldr: string; abstract: string; decision: Decision;
   ratings: (number | null)[]; messages: number; args: number; relations: number;
+  cited?: boolean;
 }
 export interface VenueIndex { venue: string; score_cols: string[]; papers: PaperEntry[] }
 
@@ -17,7 +16,6 @@ async function get(path: string): Promise<Response> {
   return r;
 }
 
-/** One request per key; a failed one is forgotten, so that it can be tried again. */
 function cached<T>(load: (key: string) => Promise<T>, max: number) {
   const m = new Map<string, Promise<T>>();
   return (key: string): Promise<T> => {
@@ -52,14 +50,11 @@ export const mean = (v: (number | null)[]): number | null => {
   return x.length ? x.reduce((a, b) => a + b, 0) / x.length : null;
 };
 
-/** Lower case without accents. */
 export const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-/** Terms of a query: words, or "phrases in quotes". */
 export const terms = (q: string): string[] =>
   [...fold(q).matchAll(/"([^"]+)"|([^\s"]+)/g)].map(m => (m[1] ?? m[2]).trim()).filter(Boolean);
 
 const hay = new WeakMap<PaperEntry, [string, string, string]>();
-/** 0 all the terms in the title, 1 in title / topic / keywords / id, 2 also in TL;DR and abstract, null no match. */
 export function matchRank(p: PaperEntry, ts: string[]): number | null {
   let h = hay.get(p);
   if (!h) {

@@ -7,16 +7,13 @@ import Ring from "./Ring";
 import Season from "./Season";
 import SourceNote from "./SourceNote";
 
-/** Papers of each edition in public/data, so that the first page loads no index. */
-const PAPERS: Record<Year, number> = { "2025": 2000, "2026": 2000, "2027": 4000 };
-/** A real discussion of each edition, drawn on the first page. */
-const SAMPLE: Record<Year, string> = { "2025": "vf5aUZT0Fz", "2026": "yirunib8l8", "2027": "7IjRIR4OYu" };
+const PAPERS: Record<Year, number> = { "2025": 53, "2026": 54 };
+const SAMPLE: Record<Year, string> = { "2025": "4oQHCmnM8R", "2026": "P5B97gZwRb" };
 const TURN_MS = 3200;
 
 export default function VenuePage() {
   const [year, setYear] = useState<Year>("2026");
   const [k, setK] = useState(0);
-  // the ring goes round the five perspectives by itself until the reader takes over
   const [auto, setAuto] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
     if (!auto) return;
@@ -51,7 +48,6 @@ export default function VenuePage() {
             {ROLES.map((r, i) => <button key={r.id} aria-pressed={i === k} onClick={() => pick(i)} onMouseEnter={() => pick(i)} data-name={r.name}>{r.name}</button>)}
           </div>
           <figcaption>
-            {/* all of them in the same place, one visible: the longest keeps the room, and the page never moves */}
             {ROLES.map(r => <span key={r.id} className={r === role ? "on" : undefined} aria-hidden={r !== role}>
             <b>{r.short[0].toUpperCase() + r.short.slice(1)}.</b>{" "}
             {r.id === "chair" ? <>The dashed circle goes around every thread: the program chair reads them all, then decides. In the middle, the decision of the venue.</> : <>One sector per reviewer, with the authors' replies, and one for the meta-review: separate graphs of arguments joined by <span className="sup">support</span> or <span className="att">attack</span>. In the middle, the outcome they predict.</>}
@@ -60,6 +56,7 @@ export default function VenuePage() {
         </figure>
       </div>
       <p className="home-note muted">
+        For each edition, the site has 50 papers drawn at random (25 accepted, 25 rejected) out of the 2,000 we evaluate, plus those cited in our paper.
         Arguments and relations were annotated automatically by Qwen2.5-32B and can be wrong. Names of authors and public
         commenters are hidden; the anonymous OpenReview IDs are kept. Not affiliated with ICLR or OpenReview.
       </p>

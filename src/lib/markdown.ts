@@ -1,17 +1,7 @@
-// Markdown aware of the <ACi> tags of the argumentative components.
-//
-// The tags are removed first: `plain` is the bare text and owner[i] the component ("AC3") that character i belongs
-// to, or null. Markdown is then parsed on the bare text into blocks and inlines whose leaves are ranges [s, e) of
-// it, so a component can cross paragraphs, list items or emphasis: the renderer splits every leaf where the owner
-// changes and wraps each piece of a component in its own highlighted span.
-// Supported: paragraphs (single newlines kept as line breaks), headings, block quotes, ordered / bullet lists
-// (nested), fenced code, tables, rules; inline code, **bold**, *italic*, ~~strike~~, links, bare URLs, $math$.
-
 
 export interface Plain {
   text: string;
   owner: (string | null)[];
-  /** leakage of every character (meta-review only), absent without leakages */
   leak?: (string | null)[];
 }
 
@@ -37,10 +27,6 @@ export type Block =
   | { t: "table"; head: Inline[][]; rows: Inline[][][]; align: ("left" | "center" | "right" | null)[] }
   | { t: "hr" };
 
-/**
- * Tagged text -> bare text and owner of every character. Leakage tags <LKk>...</LKk> (meta-review, see metaTaggedText)
- * may sit inside or across the components: leak[i] is the leakage ("L2") that character i belongs to, or null.
- */
 export function stripTags(tagged: string): Plain {
   let text = "";
   const owner: (string | null)[] = [], leak: (string | null)[] = [];
@@ -142,7 +128,6 @@ function blocks(P: Plain, lines: Range[]): Block[] {
       i = list(P, lines, i, out);
       continue;
     }
-    // paragraph: until a blank line or the start of another block
     const para: Range[] = [l];
     i++;
     while (i < lines.length && !blank(T(lines[i])) && !startsBlock(T(lines[i]))) para.push(lines[i++]);
@@ -161,7 +146,6 @@ function list(P: Plain, lines: Range[], i: number, out: Block[]): number {
   while (i < lines.length) {
     const l = lines[i], t = T(l);
     if (blank(t)) {
-      // a blank line ends the list unless the next line is another item or an indented continuation
       let j = i + 1;
       while (j < lines.length && blank(T(lines[j]))) j++;
       if (j >= lines.length) break;
@@ -185,7 +169,6 @@ function list(P: Plain, lines: Range[], i: number, out: Block[]): number {
     }
     const ind = indentOf(t);
     if (ind >= Math.min(col, indent + 2)) {
-      // continuation or nested block: drop the indentation of the item content
       let k = 0, w = 0;
       while (k < t.length && w < col && (t[k] === " " || t[k] === "\t")) { w += t[k] === "\t" ? 2 : 1; k++; }
       items[items.length - 1].push({ s: l.s + k, e: l.e });
@@ -193,7 +176,7 @@ function list(P: Plain, lines: Range[], i: number, out: Block[]): number {
       continue;
     }
     if (!sawBlank && !HEAD.test(t) && !QUOTE.test(t) && !FENCE.test(t) && !HR.test(t)) {
-      items[items.length - 1].push(l); // lazy continuation of the item paragraph
+      items[items.length - 1].push(l);
       i++;
       continue;
     }
@@ -367,7 +350,6 @@ function inlines(P: Plain, s: number, e: number): Inline[] {
   return out;
 }
 
-/** The text ranges in reading order (used to find where each component starts and ends on screen). */
 export function leaves(bs: Block[]): Range[] {
   const out: Range[] = [];
   const inl = (xs: Inline[]) => xs.forEach(x => {
@@ -385,12 +367,7 @@ export function leaves(bs: Block[]): Range[] {
   return out;
 }
 
-/**
- * Splits a review or meta-review text into its fields ("Summary:", "Strengths:", ...): a line "Title:" at the start
- * of the text or after a blank line, outside any component. Text before the first field has label null.
- */
 export function splitFields(tagged: string): { label: string | null; text: string }[] {
-  // at most five words, so that a sentence ending with ":" ("The main concerns include:") is not a field
   const re = /(^|\n[ \t]*\n)([A-Z][A-Za-z0-9/&'()-]*(?: [A-Za-z0-9/&'()-]+){0,4}):[ \t]*\n/g;
   const cuts: { at: number; body: number; label: string }[] = [];
   let m: RegExpExecArray | null;

@@ -1,16 +1,9 @@
-// Values of the two graphs, as in the evaluation of the project: every argument starts at its
-// annotated strength, every criterion at 0.5, and a gradual semantics gives the final strengths; the stances and the
-// Acceptance are weighted means of them (see model.ts).
-//
-// Semantics: DReLU with the δsum aggregation, gamma 1, epsilon 0.01 ("drl", "max" in argsem/solver.py). With the
-// meta-review it is the one that the cross-validation of the project picks most often for Qwen2.5-32B.
 import { ASPECTS, DEFAULT_ASPECT_WEIGHTS, META, criterionId, scoreOf, stanceId, type Aspect, type AspectWeights } from "./model";
 import type { GraphIndex, Paper, RelationLabel } from "./types";
 
 export const EVAL_SEMANTICS = "DReLU δsum";
 const EPSILON = 0.01, MAX_ITER = 2000;
 
-/** Final strength of every node; 3 decimals, as the solver. */
 export function solve(base: Map<string, number>, edges: { s: string; t: string; l: RelationLabel }[]): Record<string, number> {
   const sup = new Map<string, string[]>(), att = new Map<string, string[]>();
   for (const e of edges) {
@@ -36,16 +29,13 @@ export function solve(base: Map<string, number>, edges: { s: string; t: string; 
   return Object.fromEntries([...v].map(([id, x]) => [id, Number(x.toFixed(3))]));
 }
 
-/** The strengths with the means above them: stances, mean of the reviewers, Acceptance. */
 export function withMeans(g: GraphIndex, strength: Record<string, number>): Record<string, number> {
   const v = { ...strength };
-  // in the order of g.means every source comes before what it is averaged into
   for (const { s, t, w } of g.means) v[t] = (v[t] ?? 0) + w * (v[s] ?? 0);
   if (!g.means.some(m => m.t === "Acceptance")) delete v.Acceptance;
   return v;
 }
 
-/** Final value of every node of the graph. */
 export function evaluate(p: Paper, g: GraphIndex, aspW: AspectWeights = DEFAULT_ASPECT_WEIGHTS): Record<string, number> {
   const base = new Map<string, number>();
   for (const n of Object.values(g.node)) {
@@ -55,7 +45,6 @@ export function evaluate(p: Paper, g: GraphIndex, aspW: AspectWeights = DEFAULT_
 }
 
 export interface Judgement { criteria: Record<Aspect, number>; stance: number }
-/** Criteria and stance of a reviewer (owner: see ownerOf) or of the meta-review ("meta"); null when not in the graph. */
 export function judgement(v: Record<string, number>, owner: string = META): Judgement | null {
   const stance = v[stanceId(owner)];
   if (stance == null) return null;

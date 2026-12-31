@@ -1,4 +1,3 @@
-# AI crawlers and LLM training / retrieval bots: no access
 User-agent: GPTBot
 User-agent: ChatGPT-User
 User-agent: OAI-SearchBot
@@ -32,6 +31,5 @@ User-agent: MistralAI-User
 User-agent: DuckAssistBot
 Disallow: /
 
-# everyone else: no indexing either
 User-agent: *
 Disallow: /

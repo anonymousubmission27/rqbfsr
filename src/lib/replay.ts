@@ -1,24 +1,14 @@
-// The discussion replayed turn by turn. All the threads go on side by side (overallOf): first every review, then the
-// authors' replies to every reviewer, and so on, and the meta-review at the end; one thread can also be replayed alone.
-// Consecutive messages of the same side are one turn. After every turn the graph of each thread (its arguments so far,
-// their relations and the reviewer's three criteria) is solved again, so that the criteria and the stance of the reviewer
-// move as the discussion goes on. The last step gives the same values as the graph view. The meta-review is replayed the
-// same way: a graph of its own with a single turn.
 import { solve } from "./evaluation";
 import { ASPECTS, META, STANCE_WEIGHT, graphIndex, nodeId, ownerOf, parseTagged, stanceId, type Aspect } from "./model";
 import { META_THREAD } from "./route";
 import type { Message, Paper, RelationLabel, Thread } from "./types";
 
 export interface ReplayNode { id: string; name: string; kind: "rev" | "auth" | "meta"; step: number; text: string }
-/** t: an argument, or a criterion ("Soundness", ...). step: the turn with which the relation appears. */
 export interface ReplayEdge { s: string; t: string; l: RelationLabel; step: number }
-/** ms: the messages of the turn, all of the same side. */
 export interface ReplayStep { ms: Message[]; strength: Record<string, number>; criteria: Record<Aspect, number>; stance: number }
-/** counted: false for a reviewer whose review has no annotated argument, who has no stance in the graph and is left out of the mean. */
 export interface Replay { counted: boolean; thread: Thread; nodes: ReplayNode[]; edges: ReplayEdge[]; steps: ReplayStep[] }
 
 const metaThreads = new WeakMap<Paper, Thread>();
-/** The meta-review as a thread with one message (null when the paper has none). */
 export function metaThread(p: Paper): Thread | null {
   const mr = p.metareview;
   if (!mr) return null;
@@ -30,7 +20,6 @@ export function metaThread(p: Paper): Thread | null {
   return t;
 }
 
-/** Consecutive messages of the same side together. */
 function turnsOf(t: Thread): Message[][] {
   const turns: Message[][] = [];
   for (const m of t.messages) {
@@ -57,7 +46,7 @@ export function replayOf(p: Paper, thread: Thread): Replay {
   const reviewer = meta ? META : ownerOf(thread);
   const edges: ReplayEdge[] = [], seen = new Set<string>();
   const add = (s: string, t: string, l: RelationLabel, step: number) => {
-    if (seen.has(`${s}>${t}`)) return; // one relation per pair: the first
+    if (seen.has(`${s}>${t}`)) return;
     seen.add(`${s}>${t}`);
     edges.push({ s, t, l, step });
   };
@@ -79,11 +68,9 @@ export function replayOf(p: Paper, thread: Thread): Replay {
   return r;
 }
 
-/** One turn of the whole discussion, or the decision that closes it for the program chair (no thread goes on with it). cols: the threads that go on with it; at: the last turn so far of every thread (-1: none yet). */
 export interface OverallStep { side: ReplayNode["kind"] | "decision"; cols: number[]; at: number[]; reviewers: number | null; meta: number | null; acceptance: number }
 export interface Overall { cols: Replay[]; steps: OverallStep[] }
 
-/** Several threads replayed side by side. The Acceptance is that of the graph view, over what there is so far. */
 export function overallOf(p: Paper, threads: Thread[]): Overall {
   const cols = threads.map(t => replayOf(p, t));
   const isMeta = (c: Replay) => c.thread.i === META_THREAD;

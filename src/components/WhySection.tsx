@@ -6,12 +6,10 @@ import { whyOf, type Decisive, type PushRow, type Reply } from "../lib/why";
 import { Links, Section, Txt, who, type Nav } from "./RoleView";
 
 const n2 = (v: number) => v.toFixed(2);
-/** Signed, with a true minus; what rounds to zero has no sign. */
 const signed = (v: number) => (Math.abs(v) < 0.005 ? "0.00" : `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`);
 const nameOf = (r: { thread: PushRow["thread"] }) => (r.thread ? who(r.thread) : "Meta-review");
 const TOP = 4;
 
-/** For the authors: why the graphs reach their outcome, down to the single arguments (see lib/why.ts). */
 export default function WhySection({ paper, onText, onGraph }: Nav) {
   const w = useMemo(() => whyOf(paper), [paper]);
   if (!w) return null;

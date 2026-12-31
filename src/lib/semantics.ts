@@ -1,9 +1,3 @@
-// Argumentation semantics with the computation logic of argumentation-designer (licence in argsem/solver.py),
-// run in the browser (see semantics.worker.ts and argsem/). Same semantics and parameters as its web interface:
-// - extension-based (BAF): labelings in / out / undec of the arguments, with the support handled by the backend;
-// - gradual (QBAF): a strength in [0, 1] for each argument, from its initial weight (the score) and the relations.
-// Every node gets a value in [0, 1] for the colours: the strength, or 1 in / 0.5 undec / 0 out.
-
 import { ASPECTS, DEFAULT_ASPECT_WEIGHTS, META, criterionId, scoreOf, type AspectWeights, type MetaScore } from "./model";
 import { withMeans } from "./evaluation";
 import type { GraphIndex, Paper } from "./types";
@@ -20,19 +14,7 @@ export const GRAD_SEMS: [GradSem, string][] = [
   ["drl", "DReLU"], ["ddr", "DDReLU"], ["eul", "Euler"], ["dfq", "DFQuAD"], ["mlp", "MLP-based"], ["qen", "Quadratic Energy"],
 ];
 export const GRAD_PARAMS: GradParams[] = ["sum", "max", "deltamax", "deltasum"];
-/**
- * The aggregation each params value really computes in solveBAF.py: "sum" the plain sum α = α+ − α−; "max" has no
- * branch of its own and falls into the formula of deltasum, δsum = α·|α| / (α+ + α−); "deltamax" is δmax =
- * α·|α| / max(α+, α−). Named as in the DReLU paper (Alfano et al.), where drl sum / drl max use δsum / δmax.
- */
 export const PARAMS_LABEL: Record<GradParams, string> = { sum: "Σ", max: "δsum", deltamax: "δmax", deltasum: "δsum" };
-// as in the frontend of argumentation-designer: these semantics ignore gamma / params
-/**
- * Runs of the comparison: DReLU three times (aggregations Σ, δsum, δmax), then the semantics that have no params.
- * Each run uses its own params when it has them, otherwise those of the menu (ignored by these semantics anyway).
- * The labels name the aggregation computed (PARAMS_LABEL), not the params passed: "drl-max" passes "max", which
- * solveBAF.py computes as δsum (drl sum of the DReLU paper); "drl-dmax" is drl max of the paper.
- */
 export interface CompareRun { key: string; sem: GradSem; params?: GradParams; label: string }
 export const COMPARE_RUNS: CompareRun[] = [
   { key: "drl-sum", sem: "drl", params: "sum", label: "DReLU · Σ" },
@@ -63,20 +45,13 @@ export type Label = "in" | "un" | "ou";
 
 export interface SemResult {
   settings: SemSettings;
-  /** score column used as the initial weights ("" = none: weight 0) */
   col: string;
-  /** score given to the meta-review in the initial weights */
   meta: MetaScore;
-  /** initial weights of the criteria */
   aspects: AspectWeights;
-  /** gradual: strength of each node id */
   strength?: Record<string, number>;
-  /** gradual: iterations made, and whether the scores converged within the limit of the solver */
   iterations?: number;
   converged?: boolean;
-  /** extension-based: the labelings, each a label per node id */
   labelings?: Record<string, Label>[];
-  /** nodes without a score in col, sent with weight 0 */
   missing: number;
 }
 
@@ -84,16 +59,10 @@ export const LABEL_VALUE: Record<Label, number> = { in: 1, un: 0.5, ou: 0 };
 export const LABEL_NAME: Record<Label, string> = { in: "IN", un: "UNDEC", ou: "OUT" };
 const LABEL_RANK: Record<Label, number> = { in: 0, ou: 1, un: 2 };
 
-/**
- * Input of the solver: the graph in use with ASP-safe names (a0, a1, ...; the export names may start with a capital
- * or a digit, which clingo reads as variables or numbers). Extension-based semantics take arg/1, gradual ones
- * arg(name, weight) with the weight in [0, 1].
- */
 export function semanticsInput(
   p: Paper, g: GraphIndex, col: string, scoreCols: string[], weighted: boolean, meta: MetaScore = "fixed",
   aspW: AspectWeights = DEFAULT_ASPECT_WEIGHTS,
 ) {
-  // stances and Acceptance are means, not arguments
   const ids = Object.keys(g.node).filter(id => g.node[id].kind !== "stance" && g.node[id].kind !== "dec");
   const name = new Map(ids.map((id, i) => [id, `a${i}`]));
   let missing = 0;
@@ -110,15 +79,11 @@ export function semanticsInput(
   return { text: lines.join("\n") + "\n", ids, missing };
 }
 
-// ---------- worker
-
 export type WorkerRequest =
   | { id: number; kind: "warmup" }
   | ({ id: number; content: string } & (
     | { kind: "ext"; sem: ExtSem }
     | { kind: "gradual"; sem: GradSem; params: GradParams; gamma: number; epsilon: number }
-    // the runs of the comparison on the same graph (COMPARE_RUNS), each with its semantics and params
-    // exact: the strengths at full precision (the grid searches), otherwise rounded to 3 decimals
     | { kind: "compare"; runs: { key: string; sem: GradSem; params: GradParams }[]; gamma: number; epsilon: number; exact?: boolean }));
 
 export type WorkerResponse =
@@ -128,16 +93,12 @@ export type WorkerResponse =
 
 export type SemStatus = "loading" | "running";
 
-/** Error of the computations stopped by cancelSemantics. */
 export const CANCELLED = "Computation cancelled.";
 
 let worker: Worker | null = null;
 let seq = 0;
-// the computations sent to the worker and not answered yet (it runs them one at a time, in order): the reject of each
 const jobs = new Map<number, (e: Error) => void>();
 
-// the engine (Python + clingo + numpy, a WebAssembly heap that never shrinks) is released after IDLE_MS without
-// computations; the next one loads it again from the browser cache in a couple of seconds
 const IDLE_MS = 3 * 60_000;
 let idleTimer = 0;
 function releaseWhenIdle(): void {
@@ -154,21 +115,13 @@ function getWorker(): Worker {
   return worker;
 }
 
-/**
- * Starts loading the engine ahead of a computation (the semantics menu was opened): the download happens while the
- * parameters are chosen. Released as usual if no computation follows.
- */
 export function warmupSemantics(): void {
   getWorker().postMessage({ id: 0, kind: "warmup" } satisfies WorkerRequest);
   if (!jobs.size) releaseWhenIdle();
 }
 
-/**
- * Stops every computation sent and not answered yet (a semantics may take long): they fail with CANCELLED and the
- * engine is loaded again next time.
- */
 export function cancelSemantics(): void {
-  if (!jobs.size) return; // nothing running: the loaded engine is kept for the next computation
+  if (!jobs.size) return;
   worker?.terminate();
   worker = null;
   const pending = [...jobs.values()];
@@ -176,10 +129,6 @@ export function cancelSemantics(): void {
   for (const reject of pending) reject(new Error(CANCELLED));
 }
 
-/**
- * Sends a request to the worker and waits for its answer. The worker answers in order, one at a time: a request sent
- * while another runs waits for it (the callers ignore the answers that no longer concern them).
- */
 function request(make: (id: number) => WorkerRequest, onStatus: (st: SemStatus) => void): Promise<unknown> {
   clearTimeout(idleTimer);
   const id = ++seq;
@@ -191,7 +140,6 @@ function request(make: (id: number) => WorkerRequest, onStatus: (st: SemStatus) 
       jobs.delete(id);
     };
     const done = () => { detach(); releaseWhenIdle(); };
-    // the worker failed (e.g. its code could not be downloaded): every computation waiting on it fails
     const fail = (e: ErrorEvent) => {
       done();
       if (worker === w) { w.terminate(); worker = null; }
@@ -212,14 +160,12 @@ function request(make: (id: number) => WorkerRequest, onStatus: (st: SemStatus) 
   });
 }
 
-/** Answer of the solver for a gradual semantics. */
 interface GradualRaw {
   scores: Record<string, number | null>;
   iterations: number;
   converged: boolean;
 }
 
-/** Computes a semantics on the graph in use. */
 export function computeSemantics(
   p: Paper, g: GraphIndex, col: string, scoreCols: string[], s: SemSettings, onStatus: (st: SemStatus) => void,
   meta: MetaScore = "fixed", aspW: AspectWeights = DEFAULT_ASPECT_WEIGHTS,
@@ -241,8 +187,6 @@ export function computeSemantics(
         const lab: Record<string, Label> = {};
         for (const [, l, k] of row.matchAll(/\b(in|ou|un)\(a(\d+)\)/g)) {
           const nid = input.ids[Number(k)];
-          // an argument can be both in (encoding, direct attacks) and ou (extended attacks): ou wins, whatever
-          // the order of the atoms, as in the colours of argumentation-designer (in, then ou, then un)
           if (nid && !(lab[nid] && LABEL_RANK[lab[nid]] > LABEL_RANK[l as Label])) lab[nid] = l as Label;
         }
         return lab;
@@ -251,12 +195,9 @@ export function computeSemantics(
     });
 }
 
-/** One run of the comparison (COMPARE_RUNS): its values, iterations and convergence. */
 export interface CompareRow {
-  /** key of the run in COMPARE_RUNS */
   key: string;
   sem: GradSem;
-  /** params used by the run */
   params: GradParams;
   values: Record<string, number | null>;
   iterations: number;
@@ -269,15 +210,9 @@ export interface CompareResult {
   meta: MetaScore;
   aspects: AspectWeights;
   rows: CompareRow[];
-  /** nodes without a score in col, sent with weight 0 */
   missing: number;
 }
 
-/**
- * The runs of the comparison (COMPARE_RUNS) on the graph in use, with the same weights, gamma and epsilon (each
- * semantics uses only the parameters it has, see usesParams / usesGamma): the Acceptance and, for each criterion, the
- * mean over the reviewers shown (the criterion of the meta-review when no reviewer is).
- */
 export function compareSemantics(
   p: Paper, g: GraphIndex, col: string, scoreCols: string[], s: SemSettings,
   onStatus: (st: SemStatus) => void, meta: MetaScore = "fixed", aspW: AspectWeights = DEFAULT_ASPECT_WEIGHTS,
@@ -303,8 +238,6 @@ export function compareSemantics(
       return { settings: s, col, meta, aspects: aspW, rows, missing: input.missing };
     });
 }
-
-// ---------- colours: red (0) -> yellow (0.5) -> green (1)
 
 const STOPS: [number, [number, number, number]][] = [
   [0, [0xc9, 0x30, 0x2c]],
@@ -333,7 +266,6 @@ export interface SemColor { bg: string; border: string; ink: string }
 
 const colorCache = new Map<number, SemColor>();
 
-/** Fill, border and text colour of a node with value v in [0, 1] (quantised to 1/100 for the cache). */
 export function semColor(v: number): SemColor {
   const k = Math.round(Math.min(1, Math.max(0, v)) * 100);
   let c = colorCache.get(k);
@@ -346,5 +278,4 @@ export function semColor(v: number): SemColor {
   return c;
 }
 
-/** CSS gradient of the scale, for the legend. */
 export const SEM_GRADIENT = `linear-gradient(90deg, ${STOPS.map(([at, c]) => `${hex(c)} ${at * 100}%`).join(", ")})`;

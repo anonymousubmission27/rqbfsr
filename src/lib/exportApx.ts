@@ -1,10 +1,3 @@
-// Export of the graphs of a paper in the .apx text format: arg(name, weight), att(a, b), support(a, b).
-//   - names without "_": M1 for the arguments of the meta-review, metaSoundness for its criteria; the arguments and the
-//     criteria of a thread are prefixed with the reviewer (5KVn1RAC3 for 1_RAC3 of Reviewer_5KVn, 5KVnSoundness);
-//   - weight = initial strength; first the arguments with their relations, then the criteria with the relations to them;
-//   - what is hidden in the graph (meta-review, authors, reviewers, strengths or weaknesses) is left out;
-//   - stances and Acceptance are means of the criteria, not arguments: only written as comments (%).
-
 import { DEFAULT_ASPECT_WEIGHTS, fmtScore, graphIndex, scoreOf, toAspect, type AspectWeights, type MetaScore } from "./model";
 import type { Polarity } from "./polarity";
 import type { GraphEdge, GraphNode, Paper, RelationLabel } from "./types";
@@ -19,7 +12,6 @@ function exportName(p: Paper, n: GraphNode): string {
 
 export interface ApxExport {
   text: string;
-  /** nodes without a score in the chosen column, exported with weight 0 */
   missing: string[];
 }
 

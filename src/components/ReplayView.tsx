@@ -22,12 +22,10 @@ const nameOf = (r: Replay) => prettySignature(r.thread.name);
 const sideOf = (r: Replay, m: Message) => (isMeta(r) ? "meta" : isAuthor(m) ? "auth" : "rev");
 const whoOf = (m: Message) => (isAuthor(m) ? "Authors" : prettySignature(m.signature));
 
-/** The side the reader takes: its messages are "you", and the others' are addressed to them. null: from outside. */
 type Side = OverallStep["side"];
 const Me = createContext<Side | null>(null);
 const SIDE: Partial<Record<Role, Side>> = { reviewer: "rev", author: "auth", meta: "meta", chair: "decision" };
 
-/** What a turn of the discussion is. */
 const turnName = (o: Overall, i: number, me: Side | null) => {
   const { side } = o.steps[i], one = o.cols.length === 1, s = one ? "" : "s";
   if (side === "decision") return "Your decision";
@@ -37,14 +35,12 @@ const turnName = (o: Overall, i: number, me: Side | null) => {
   if (me === "auth") return i === 0 ? `Review${s} of your paper` : `The reviewer${s} ${one ? "answers" : "answer"} you`;
   return i === 0 ? `Review${s}` : `Follow-up${s} of the reviewer${s}`;
 };
-/** The same in a word or two, under the line of time. */
 const shortTurn = (o: Overall, i: number, me: Side | null) => {
   const { side } = o.steps[i];
   return side === "decision" ? "Decision" : side === "meta" ? "Meta-review" : me === side ? "You" : side === "auth" ? "Authors" : i === 0 ? `Review${o.cols.length === 1 ? "" : "s"}` : `Reviewer${o.cols.length === 1 ? "" : "s"}`;
 };
 const change = (v: number, was: number) => (Math.abs(v - was) < 0.005 ? "" : v > was ? " up" : " down");
 const arrow = (v: number, was: number) => (Math.abs(v - was) < 0.005 ? "" : ` ${v > was ? "▲" : "▼"} ${n2(Math.abs(v - was))}`);
-/** A low window, as on a small laptop: everything around the graphs gets thinner (see also site.css). */
 const LOW = "(max-height: 780px) and (min-width: 961px)";
 function useLow(): boolean {
   const [low, setLow] = useState(() => matchMedia(LOW).matches);
@@ -57,22 +53,13 @@ function useLow(): boolean {
 }
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/**
- * The discussion replayed: on the left the messages as they arrive, on the right the graphs that grow with them, one
- * column per reviewer and one for the meta-review, all in view. The reviewers go on in parallel, one turn at a time; the
- * criteria, the stances and the Acceptance, with the outcome it predicts, are solved again after every turn. One
- * thread can also be replayed alone. A reviewer, an author or the meta-reviewer reads it in the first person.
- */
 export default function ReplayView({ paper, role, thread, hrefThread, onReveal }: {
   paper: Paper; role: Role; thread: number | null; hrefThread: (i: number | null) => string;
-  /** the program chair has reached the decision */
   onReveal: () => void;
 }) {
   const all = useMemo(() => { const mt = metaThread(paper), r = reviewThreads(paper); return mt ? [...r, mt] : r; }, [paper]);
   const me = SIDE[role] ?? null, sides = me === "rev" || me === "auth" ? all.filter(x => x.i !== META_THREAD) : me === "meta" ? all.filter(x => x.i === META_THREAD) : all;
-  // the meta-reviewer sees the meta-review, and nothing else
   const one = me === "meta" ? sides[0] : sides.find(x => x.i === thread);
-  // for the program chair the decision comes after the whole graph
   const o = useMemo(() => {
     const x = overallOf(paper, one ? [one] : all), end = x.steps[x.steps.length - 1];
     return role === "chair" && !one && end ? { ...x, steps: [...x.steps, { ...end, side: "decision" as const, cols: [] }] } : x;
@@ -102,7 +89,6 @@ export default function ReplayView({ paper, role, thread, hrefThread, onReveal }
 function Player({ paper, o, onReveal }: { paper: Paper; o: Overall; onReveal: () => void }) {
   const me = useContext(Me);
   const last = o.steps.length - 1;
-  // the program chair starts from the whole graph; the turns can still be played from the beginning
   const decides = o.steps[last].side === "decision";
   const [at, setAt] = useState(me === "decision" ? (decides ? last - 1 : last) : 0);
   const [playing, setPlaying] = useState(false);
@@ -111,7 +97,6 @@ function Player({ paper, o, onReveal }: { paper: Paper; o: Overall; onReveal: ()
   const [focus, setFocus] = useState<string | null>(null);
   const feed = useRef<HTMLDivElement>(null);
   const alone = o.cols.length === 1;
-  /** Argument -> its thread and its turn in the whole discussion. */
   const where = useMemo(() => {
     const k = new Map<string, { r: Replay; n: ReplayNode; step: number; key: string }>();
     o.cols.forEach((r, col) => r.nodes.forEach(n => k.set(n.id, { r, n, step: isMeta(r) ? o.steps.findIndex(s => s.side === "meta") : n.step, key: `${col}:${n.step}` })));
@@ -126,7 +111,6 @@ function Player({ paper, o, onReveal }: { paper: Paper; o: Overall; onReveal: ()
     setPlaying(p => !p);
   }, [at, last, playing]);
 
-  // each turn stays long enough for its arguments to come in; longer turns stay a little longer
   useEffect(() => {
     if (!playing) return;
     if (at >= last) { setPlaying(false); return; }
@@ -147,13 +131,12 @@ function Player({ paper, o, onReveal }: { paper: Paper; o: Overall; onReveal: ()
     return () => removeEventListener("keydown", key);
   }, [toggle, jump, at]);
 
-  // the turn that has just arrived is brought to the top of the feed (only the feed scrolls)
   useLayoutEffect(() => {
     const box = feed.current, el = box?.querySelector<HTMLElement>(`[data-step="${at}"]`);
     if (box && el) box.scrollTo({ top: el.offsetTop, behavior: reduced() ? "auto" : "smooth" });
   }, [at]);
 
-  useEffect(() => { if (o.steps[at].side === "decision") onReveal(); }, [o, at]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (o.steps[at].side === "decision") onReveal(); }, [o, at]);
 
   const show = useCallback((nid: string) => {
     const n = where.get(nid);
@@ -240,13 +223,9 @@ function Player({ paper, o, onReveal }: { paper: Paper; o: Overall; onReveal: ()
   );
 }
 
-// ---------- the graphs
-
-/** The turn of one thread in the feed: closed, its first lines, or in full. */
 function TurnCard({ r, k, many: several, mode, onFlip, children }: { r: Replay; k: number; many: boolean; mode: "closed" | "start" | "full"; onFlip?: () => void; children: ReactNode }) {
   const me = useContext(Me), { ms } = r.steps[k], m = ms[0], end = ms[ms.length - 1], side = sideOf(r, m), mine = me === side;
   const args = ms.reduce((n, x) => n + countAC(x.text), 0), name = nameOf(r);
-  /** the points of the other side made so far, and those this turn takes up */
   const before = new Set(r.nodes.filter(n => n.step < k && n.kind !== side).map(n => n.id));
   const taken = new Set(r.edges.filter(e => e.step === k && before.has(e.t)).map(e => e.t)).size;
   const to = side === "auth" ? (me === "rev" ? (several ? `to you, ${name}` : "to you") : `to ${name}`) : mine ? (several && side === "rev" ? `as ${name}` : "") : me === "auth" && k > 0 ? "to you" : "";
@@ -263,10 +242,8 @@ function TurnCard({ r, k, many: several, mode, onFlip, children }: { r: Replay; 
   );
 }
 
-/** ", oral" and the like, when the venue says how the paper was accepted. */
 const RANK = (p: Paper) => { const x = p.decision_note?.decision?.match(/\((.+)\)/)?.[1]; return x ? `, ${x.toLowerCase()}` : ""; };
 
-/** The last step of the program chair: the decision, next to what the graphs predict. */
 function DecisionCard({ paper, predicted }: { paper: Paper; predicted: string }) {
   const d = paper.decision_note;
   return (
@@ -281,7 +258,6 @@ function DecisionCard({ paper, predicted }: { paper: Paper; predicted: string })
   );
 }
 
-/** The node on top of the graphs: the outcome predicted by the Acceptance (or by the stance of a thread alone) so far. */
 function Head({ o, at, children }: { o: Overall; at: number; children?: ReactNode }) {
   const me = useContext(Me), s = o.steps[at], was = o.steps[Math.max(0, at - 1)].acceptance, alone = o.cols.length === 1;
   const yes = s.acceptance >= 0.5, colour = semColor(yes ? 1 : 0), known = s.reviewers != null || s.meta != null;
@@ -298,25 +274,15 @@ function Head({ o, at, children }: { o: Overall; at: number; children?: ReactNod
   );
 }
 
-/** LINK: room for the lines from the graphs to the node on top. */
 const LINK = 26, TANK = { y: 92, h: 36 }, HEAD_H = LINK + TANK.y + TANK.h + 2, GAP = 10, FRAME = 26, PAD = 7;
-/** One thread alone: height of the lines to the three criteria, and of their boxes. */
 const ALONE = { link: 64, box: 54 };
-/** The smallest cell of a dot, and the smallest room for the lines between two bands. */
 const CELL = { all: 9.5, alone: 22 }, BAND_GAP = 24;
 interface Row { col: number; step: number; y: number; h: number }
-/** crit: the middle of the three criteria of every column; side: room for the names of the turns (one thread alone) */
 interface Layout { crit: number[][]; tw: number; side: number; w: number; h: number; cw: number; x: number[]; pos: Map<string, [number, number]>; rows: Row[]; r: number }
 
-/**
- * A sketch of the graphs: one column per thread, one band of dots per turn, with room for the lines between the bands.
- * The bands of the same turn are level in every column. Everything is placed from the start, so nothing moves when a turn
- * arrives. It fits the height as long as the dots stay readable (CELL); beyond that it is taller, and scrolls.
- */
 function layoutOf(o: Overall, width: number, h: number): Layout {
   const n = o.cols.length, metaApart = n > 1 && isMeta(o.cols[n - 1]) ? FRAME - GAP : 0;
   const alone = n === 1, w = alone ? width : Math.max(width, n * 132 + (n + 1) * GAP + metaApart);
-  // one thread alone stays compact, in the middle under its outcome
   const cw = alone ? Math.min(960, w - 2 * GAP) : (w - (n + 1) * GAP - metaApart) / n;
   const x = o.cols.map((_, k) => (alone ? (w - cw) / 2 : GAP + k * (cw + GAP) + (k === n - 1 ? metaApart : 0)));
   const side = alone && cw > 620 ? 124 : 20;
@@ -325,9 +291,8 @@ function layoutOf(o: Overall, width: number, h: number): Layout {
   const bands = o.cols.map(r => r.steps.map((_, step) => r.nodes.filter(q => q.step === step)));
   const turns = Math.max(...bands.map(b => b.length));
   const top = alone ? 62 : 44, room = h - top - (alone ? 20 : 12), wide = alone ? cw - 2 * side : cw - 34;
-  let c = alone ? 46 : 24; // the cell of a dot, the same in every column
+  let c = alone ? 46 : 24;
   const per = () => Math.max(1, Math.floor(wide / c));
-  /** lines of dots of every turn: those of the longest band (alone, a turn without arguments keeps a thin row) */
   const lines = () => Array.from({ length: turns }, (_, t) => Math.max(alone ? 0.5 : 0, ...bands.map(b => Math.ceil((b[t]?.length ?? 0) / per()))));
   const total = (l: number[]) => l.reduce((a, b) => a + b, 0) * c;
   const gaps = Math.max(1, lines().filter(l => l).length - 1);
@@ -337,7 +302,7 @@ function layoutOf(o: Overall, width: number, h: number): Layout {
   l.reduce((y, k) => { ys.push(y); return y + (k ? k * c + gap : 0); }, top);
   const pos: Layout["pos"] = new Map(), rows: Row[] = [];
   bands.forEach((b, col) => b.forEach((list, step) => {
-    const each = Math.ceil(list.length / Math.ceil(list.length / p)); // lines of the same length: none with a single dot left
+    const each = Math.ceil(list.length / Math.ceil(list.length / p));
     list.forEach((q, i) => {
       const line = Math.floor(i / each), k = Math.min(each, list.length - line * each);
       pos.set(q.id, [x[col] + (alone ? side : 20) + wide / 2 + ((i % each) - (k - 1) / 2) * Math.min(wide / k, c * (alone ? 1.3 : 1.7)), ys[step] + (line + 0.5) * c]);
@@ -348,7 +313,6 @@ function layoutOf(o: Overall, width: number, h: number): Layout {
   return { crit, tw, side, w, h: Math.max(h, need), cw, x, pos, rows, r: c * 0.38 };
 }
 
-/** names of the criteria where there is little room */
 const SHORT: Record<string, string> = { Soundness: "Sound.", Presentation: "Pres.", Contribution: "Contr." };
 
 function Stage({ o, at, focus, onFocus, onPick }: { o: Overall; at: number; focus: string | null; onFocus: (id: string | null) => void; onPick: (id: string) => void }) {
@@ -367,7 +331,6 @@ function Stage({ o, at, focus, onFocus, onPick }: { o: Overall; at: number; focu
   const L = useMemo(() => (w && h ? layoutOf(o, w, h - headH) : null), [o, w, h, headH]);
   const me = useContext(Me), s = o.steps[at];
 
-  // where the graphs do not fit, the turn that has just arrived is brought into view, under the criteria that stay on top
   useEffect(() => {
     const el = box.current;
     if (!el || !L || !s.cols.length) return;
@@ -375,7 +338,6 @@ function Stage({ o, at, focus, onFocus, onPick }: { o: Overall; at: number; focu
     const from = Math.min(...now.map(r => r.y)), to = Math.max(...now.map(r => r.y + r.h)), view = el.clientHeight - headH;
     el.scrollTo({ left: L.x[s.cols[0]] + L.cw / 2 - el.clientWidth / 2, top: now.length ? Math.min(from - 24, (from + to - view) / 2) : 0, behavior: reduced() ? "auto" : "smooth" });
   }, [L, s, headH]);
-  // the argument pointed at in the text, too
   useEffect(() => {
     const el = box.current, p = focus && L?.pos.get(focus);
     if (!el || !p) return;
@@ -488,7 +450,6 @@ function Stage({ o, at, focus, onFocus, onPick }: { o: Overall; at: number; focu
   );
 }
 
-/** The three criteria of one thread replayed alone, each tied to the outcome above with its weight in the stance. */
 function Criteria({ r, k, L, near }: { r: Replay; k: number; L: Layout; near: ReadonlySet<string> | null }) {
   const now = r.counted ? r.steps[k] : null, was = r.steps[Math.max(0, k - 1)], { link, box } = ALONE;
   return (
@@ -519,7 +480,6 @@ const Group = ({ x, w, label }: { x: number; w: number; label: string }) => (
   </g>
 );
 
-/** The argument under the pointer, or what the last turn changed. */
 function Caption({ o, at, focus }: { o: Overall; at: number; focus?: { r: Replay; n: ReplayNode; step: number } }) {
   const me = useContext(Me), s = o.steps[at];
   if (focus && focus.step <= at) {
@@ -570,7 +530,6 @@ function Caption({ o, at, focus }: { o: Overall; at: number; focus?: { r: Replay
   );
 }
 
-/** The Acceptance (or the stance) after every turn: a line that draws itself, and the handle to move through the discussion. */
 function Timeline({ o, at, onJump }: { o: Overall; at: number; onJump: (i: number) => void }) {
   const me = useContext(Me);
   const n = o.steps.length, H = useLow() ? 40 : 58, what = o.cols.length > 1 ? "Acceptance" : "Stance";
@@ -579,7 +538,6 @@ function Timeline({ o, at, onJump }: { o: Overall; at: number; onJump: (i: numbe
   return (
     <div className={`timeline${n > 9 ? " crowded" : ""}`} style={{ height: H + 16 }} role="group" aria-label={`${what} after each turn`}>
       <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true" style={{ height: H }}>
-        {/* green over the threshold, red under it: on which side the outcome is, and by how much */}
         {([["s", 0], ["a", y(0.5)]] as const).map(([k, top]) => (
           <g key={k}>
             <clipPath id={`${clip}${k}`}><rect x={0} y={top} width={100} height={H / 2} /></clipPath>

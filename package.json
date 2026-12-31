@@ -5,7 +5,6 @@
   "type": "module",
   "description": "Viewer of the segmented peer-review discussions and of their argument graphs (React + Vite + TypeScript).",
   "scripts": {
-    "activity": "python3 scripts/activity.py",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",

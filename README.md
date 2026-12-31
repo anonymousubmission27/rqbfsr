@@ -1,6 +1,6 @@
 # Rebuttal Tool
 
-A static site to read the peer-review discussions of ICLR 2025, 2026 and 2027 from five perspectives: external viewer,
+A static site to read the peer-review discussions of ICLR 2025 and 2026 from five perspectives: external viewer,
 author, reviewer, meta-reviewer (the area chair, who writes the meta-review) and program chair (who decides). Every perspective opens on a replay of the discussion, turn by turn, next
 to its argument graphs: the external viewer reads it from outside, the others in the first person (as one reviewer or all of
 them, the authors reply to "you"). Arguments, strengths and relations were annotated automatically by Qwen2.5-32B and can be wrong.
@@ -17,8 +17,9 @@ have any name.
 
 ## Data
 
-`public/data/<year>/` (about 171 MB in total: 2000 papers for 2025, 2000 for 2026 and 4000 for 2027) belongs in the repository: `index.json` is the list used by the search,
-`p/<id>.bin` is one paper (gzipped JSON). If the number of papers changes, update `PAPERS` in `src/components/VenuePage.tsx`.
+`public/data/<year>/` is a sample of the 2,000 papers per edition that we evaluate: 50 drawn at random (25 accepted, 25
+rejected), plus those cited in our paper (3 for 2025, 4 for 2026). `index.json` is the list used by the search, `p/<id>.bin` is
+one paper (gzipped JSON). If the number of papers changes, update `PAPERS` in `src/components/VenuePage.tsx`.
 
 Names of authors and public commenters, email addresses and personal accounts are hidden. OpenReview IDs, which are
 already anonymous, and the names of third parties in citations are kept.
@@ -53,8 +54,8 @@ page is off for now: `GRAPH_PAGE` in `src/lib/route.ts` turns it back on.
 
 ## Line of time
 
-The profile on the first page counts the messages of every day, per paper of the edition: `python3 scripts/activity.py` rewrites
-`src/lib/activity.json` from `public/data`.
+The profile on the first page counts the messages of every day, per paper, over all the 2,000 papers of the edition
+(`src/lib/activity.json`).
 
 ## Colours
 

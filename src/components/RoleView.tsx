@@ -16,13 +16,11 @@ import WhySection from "./WhySection";
 interface Props {
   role: Role;
   paper: Paper;
-  /** thread of the reviewer (role "reviewer"); null: all of them */
   reviewer: number | null;
   covered: boolean;
   onReveal: () => void;
   hrefReviewer: (i: number | null) => string;
   onText: (nid: string) => void;
-  /** absent: there is no graph page */
   onGraph?: (nid: string) => void;
 }
 export type Nav = Pick<Props, "paper" | "onText" | "onGraph">;
@@ -49,8 +47,6 @@ export default function RoleView(p: Props) {
   );
 }
 type RoleProps = Props & { points: Point[]; metaPoints: MetaPoint[] };
-
-// ---------- meta-reviewer
 
 function MetaRole({ paper, metaPoints, onText, onGraph }: RoleProps) {
   const nav = { paper, onText, onGraph };
@@ -96,8 +92,6 @@ function MetaItem({ m, ...nav }: { m: MetaPoint } & Nav) {
   );
 }
 
-// ---------- program chair
-
 function ChairRole({ paper, points, covered, onReveal, onText, onGraph }: RoleProps) {
   const r = reviewThreads(paper).map(t => t.rating[1]).filter((x): x is number => x != null);
   const weak = points.filter(x => !x.strength), pending = weak.filter(x => x.status === "contested" || x.status === "open");
@@ -117,8 +111,6 @@ function ChairRole({ paper, points, covered, onReveal, onText, onGraph }: RolePr
     </>
   );
 }
-
-// ---------- reviewer
 
 function ReviewerRole({ paper, points, reviewer, hrefReviewer, onText, onGraph }: RoleProps) {
   const nav = { paper, onText, onGraph };
@@ -154,8 +146,6 @@ function ReviewerRole({ paper, points, reviewer, hrefReviewer, onText, onGraph }
   );
 }
 
-// ---------- author
-
 function AuthorRole({ paper, points, onText, onGraph }: RoleProps) {
   const nav = { paper, onText, onGraph };
   const weak = points.filter(x => !x.strength), n = (s: Status) => weak.filter(x => x.status === s).length;
@@ -173,8 +163,6 @@ function AuthorRole({ paper, points, onText, onGraph }: RoleProps) {
     </>
   );
 }
-
-// ---------- external viewer
 
 function ExternalRole({ paper, points, onText, onGraph }: RoleProps) {
   const nav = { paper, onText, onGraph };
@@ -196,13 +184,10 @@ function ExternalRole({ paper, points, onText, onGraph }: RoleProps) {
   );
 }
 
-// ---------- shared parts
-
 const n2 = (v: number | null | undefined) => (v == null ? "–" : v.toFixed(2));
 const valuesOf = (p: Paper) => evaluate(p, graphIndex(p));
 const STANCE_HINT = "Computed from the annotated arguments, from 0 (reject) to 1 (accept); not declared by anyone. Stance = 0.4 soundness + 0.2 presentation + 0.4 contribution.";
 
-/** Criteria and stance of every thread; with the meta-review, also the acceptance score of the paper. */
 function StanceTable({ paper, meta, mine }: { paper: Paper; meta: boolean; mine?: number }) {
   const v = valuesOf(paper), mr = meta && paper.metareview ? judgement(v) : null, mean = v[REVIEWERS_MEAN];
   const reviews = reviewThreads(paper).map(t => ({ t, j: judgement(v, ownerOf(t)) }));
@@ -260,7 +245,6 @@ export function Links({ id, onText, onGraph }: { id: string } & Nav) {
   );
 }
 
-/** A rating as in the list of the papers: from red (lowest of the scale) to green. */
 function RatingTile({ v, min, max }: { v: number | null; min: number; max: number }) {
   const c = v == null ? null : semColor((v - min) / (max - min));
   return <b className="rating-tile" style={c ? { background: c.bg, color: c.ink } : undefined}>{v ?? "–"}</b>;
@@ -288,7 +272,6 @@ function ReviewerTable({ paper, points }: { paper: Paper; points: Point[] }) {
 }
 
 const STEP = 12;
-/** Points of the reviews, each with the replies of the authors and the reactions to them. */
 function PointList({ points, filter, reviewers, kinds, empty, ...nav }: {
   points: Point[]; filter?: boolean; reviewers?: boolean; kinds?: boolean; empty: string;
 } & Nav) {

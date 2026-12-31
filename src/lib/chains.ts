@@ -1,29 +1,16 @@
-// Chains of support / attack through a node, one by one.
-//
-// "out": from the node along the outgoing edges until a node with no further (visible) outgoing edge, usually
-//        Acceptance; the net effect is the effect of the node on the last node of the chain.
-// "in":  from a node with no further incoming edge down to the selected node; the net effect is the effect of
-//        the first node of the chain on the selected node.
-// The net effect is the product of the signs: support = +1, attack = -1 (attacking an attacker supports).
-// Cycles are cut (a node never repeats in a chain) and the enumeration stops at LIMIT chains or MAX_DEPTH edges.
-
 import { edgeOn } from "./graph";
 import type { GraphEdge, GraphFilters, GraphIndex, RelationLabel } from "./types";
 
 export type ChainDir = "out" | "in";
 
 export interface Chain {
-  /** nodes in reading order (source -> target) */
   nodes: string[];
-  /** edges in reading order */
   edges: GraphEdge[];
-  /** net effect of the first node on the last one */
   effect: RelationLabel;
 }
 
 export interface ChainSet {
   chains: Chain[];
-  /** true when the enumeration stopped at the limits */
   truncated: boolean;
 }
 

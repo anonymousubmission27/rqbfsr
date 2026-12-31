@@ -1,5 +1,3 @@
-// Line icons in the style of SF Symbols (24x24, stroke = currentColor), used in place of text glyphs.
-
 const PATHS = {
   sidebar: "M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5zM9 5.5v13M5 9h1.5M5 12h1.5",
   panel: "M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5zM15 5.5v13",

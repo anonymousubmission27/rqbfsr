@@ -12,15 +12,11 @@ import Icon from "./Icon";
 interface Props {
   paper: Paper;
   g: GraphIndex;
-  /** score column used as the initial weights of the gradual semantics */
   col: string;
   scoreCols: string[];
-  /** score of the meta-review in the initial weights */
   meta: MetaScore;
-  /** initial weights of the criteria (Soundness, Presentation, Contribution), changed in this menu */
   aspW: AspectWeights;
   onAspW: (w: AspectWeights) => void;
-  /** threads (reviewers) hidden in the graph */
   hiddenThreads: number[];
   active: boolean;
   onResult: (r: SemResult) => void;
@@ -34,18 +30,11 @@ const validSettings = (v: unknown): boolean => {
     && GRAD_PARAMS.includes(s.params) && typeof s.gamma === "number" && typeof s.epsilon === "number";
 };
 
-/**
- * "Semantics" button of the graph toolbar and its menu: family (extension-based / gradual), semantics and parameters,
- * then "Compute". The settings are remembered in this browser.
- */
 export default function SemanticsMenu({ paper, g, col, scoreCols, meta, aspW, onAspW, hiddenThreads, active, onResult, onClear }: Props) {
   const [open, setOpen] = useState(false);
   const [s, setS] = usePref<SemSettings>("sem-settings", DEFAULT_SETTINGS, validSettings);
-  // gamma / epsilon are typed as text, so that an empty or partial number can be edited
   const [gamma, setGamma] = useState(String(s.gamma));
   const [epsilon, setEpsilon] = useState(String(s.epsilon));
-  // initial strengths of the criteria typed as text too; a valid value is applied at once (as the score of the meta-review):
-  // a semantics shown on the graph and the comparison open are computed again
   const [asp, setAsp] = useState<Record<string, string>>(() => Object.fromEntries(ASPECTS.map(a => [a, String(aspW[a])])));
   const aspKey = ASPECTS.map(a => aspW[a]).join(",");
   const typeAsp = (a: Aspect, v: string) => {
@@ -61,7 +50,6 @@ export default function SemanticsMenu({ paper, g, col, scoreCols, meta, aspW, on
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
-  // the engine starts loading as soon as the menu opens; closes on a click outside and on Esc
   useEffect(() => {
     if (!open) return;
     warmupSemantics();
@@ -72,19 +60,12 @@ export default function SemanticsMenu({ paper, g, col, scoreCols, meta, aspW, on
     return () => { removeEventListener("pointerdown", down); removeEventListener("keydown", key, true); };
   }, [open]);
 
-  // the result of a computation whose graph or weights changed meanwhile (meta-review shown / hidden, other score), or
-  // whose graph view went away (other paper, text view), is ignored: it would belong to another graph. The worker is
-  // not stopped, so that the other computations queued on it (comparison, recomputation of the graph) go on
   const runId = useRef(0);
   useEffect(() => () => { runId.current++; setStatus(null); }, [g, col, meta, aspKey]);
-  // settings of the comparison open (null: dialog closed)
   const [compare, setCompare] = useState<SemSettings | null>(null);
   const closeCompare = useCallback(() => setCompare(null), []);
 
-  // the menu is aligned to the right of the button; on a narrow screen it is moved back inside the window
   const pop = useRef<HTMLDivElement>(null);
-  // and its height is limited to the space below the button, inside the box that clips it (the graph area hides its
-  // overflow), scrolling within: it is never cut by the page
   const [shift, setShift] = useState(0);
   const [maxH, setMaxH] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -110,7 +91,6 @@ export default function SemanticsMenu({ paper, g, col, scoreCols, meta, aspW, on
   const aspOk = (a: string) => asp[a].trim() !== "" && Number(asp[a]) >= 0 && Number(asp[a]) <= 1;
   const aspValid = ASPECTS.every(aspOk);
   const ok = !gradual || (gammaOk && epsOk && aspValid);
-  // the comparison runs every gradual semantics: gamma (DReLU, DDReLU) and epsilon must be valid whatever the family
   const gammaValid = gamma.trim() !== "" && g1 >= 0 && g1 <= 1;
   const openCompare = () => {
     if (!gammaValid || !epsOk || !aspValid) return;
@@ -215,7 +195,6 @@ export default function SemanticsMenu({ paper, g, col, scoreCols, meta, aspW, on
   );
 }
 
-/** Initial strength of a criterion in the grid of the menu. */
 function WeightInput({ name, value, ok, onChange }: { name: string; value: string; ok: boolean; onChange: (v: string) => void }) {
   const id = `sem-asp-${name.toLowerCase()}`;
   return (

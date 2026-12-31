@@ -12,21 +12,16 @@ import RoleView from "./RoleView";
 import SourceNote from "./SourceNote";
 import TextView from "./TextView";
 
-// the graph view (with cytoscape, most of the bundle) is loaded only when it is first opened
 const GraphView = GRAPH_PAGE ? lazy(() => import("./GraphView")) : null;
 const VIEWS: [View, string][] = [["replay", "Replay"], ["overview", "Overview"], ["text", "Discussion"], ...(GRAPH_PAGE ? [["graph", "Graph"] as [View, string]] : [])];
 const COLS = ["argument"];
 
-/** A paper seen by a role: the replay, its overview, the discussion and (see GRAPH_PAGE) the graph, opened on what concerns that role. */
 export default function PaperPage({ route, year, role, paper, dark }: { route: Route; year: Year; role: Role; paper: Paper; dark: boolean }) {
   const reviews = useMemo(() => reviewThreads(paper), [paper]);
-  /** the reviewer whose eyes are used; null: all of them, or another perspective */
   const reviewer = role === "reviewer" && reviews.some(t => t.i === route.reviewer) ? route.reviewer : null;
   const here: Partial<Route> = { year, paper: paper.paper_id, role, reviewer: role === "reviewer" ? reviewer : route.reviewer, view: route.view };
-  // the program chair has yet to decide: the decision is covered until asked
   const [revealed, setRevealed] = useState(false);
   const covered = role === "chair" && !revealed;
-  // the discussion: without the decision while it is covered; for the meta-reviewer, the meta-review alone
   const shownPaper = useMemo(() => (covered ? { ...paper, decision_note: null } : role === "meta" ? { ...paper, threads: [], decision_note: null } : paper), [paper, covered, role]);
   const [sel, setSel] = useState<string | null>(null);
   const [flash, setFlash] = useState<FlashRequest | null>(null);

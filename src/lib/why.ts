@@ -1,39 +1,25 @@
-// Why the graphs reach their outcome. Nothing is generated: every number is the Acceptance solved again on the same graphs
-// after leaving something out.
-// - pushes: the Acceptance is 0.5 plus the sum, over every thread and criterion, of weight * (value - 0.5): an exact split;
-// - decisive arguments: how much the Acceptance moves without one argument of a reviewer or of the meta-review;
-// - rebuttal: how much it moves without the authors, and without the replies to one criticism.
-// Effects are taken one at a time, so they do not add up: two criticisms of the same criterion can cover each other.
-
 import { discussionOf, type Point } from "./discussion";
 import { solve, withMeans } from "./evaluation";
 import { ASPECTS, META, STANCE_WEIGHT, criterionId, graphIndex, ownerOf, reviewThreads, scoreOf, stanceId, type Aspect } from "./model";
 import type { GraphEdge, GraphNode, Paper, Thread } from "./types";
 
-/** One thread (null: the meta-review): what each criterion adds to 0.5 or takes from it. */
 export interface PushRow { thread: Thread | null; push: Record<Aspect, number>; total: number }
 export interface Decisive { node: GraphNode; thread: Thread | null; without: number }
-/** A criterion at its limit because many arguments act on it together: leaving out one of them changes nothing. */
 export interface Packed { thread: Thread | null; aspect: Aspect; n: number }
 export interface Reply { point: Point; without: number }
 export interface Why {
   acceptance: number;
   accept: boolean;
   rows: PushRow[];
-  /** arguments that pushed towards the predicted outcome, the strongest first */
   reviews: Decisive[];
   meta: Decisive[];
   packed: Packed[];
-  /** Acceptance without anything the authors wrote; null without replies */
   noRebuttal: number | null;
-  /** criticisms whose replies raised the Acceptance, and those whose replies lowered it */
   helped: Reply[];
   hurt: Reply[];
-  /** criticisms whose replies moved nothing */
   still: number;
 }
 
-/** Below this an effect would read 0.00. */
 const MIN = 0.005;
 const cache = new WeakMap<Paper, Why | null>();
 
