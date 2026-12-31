@@ -1,28 +1,48 @@
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLoad } from "../App";
 import { loadPaper } from "../lib/data";
 import { reviewThreads } from "../lib/model";
 import { replayOf } from "../lib/replay";
 import { ROLES } from "../lib/roles";
-import { hrefOf, YEARS, type Year } from "../lib/route";
+import { hrefOf, readRoute, YEARS } from "../lib/route";
 import Icon from "./Icon";
+import Intro, { type Stage } from "./Intro";
 import RoleIcon from "./RoleIcon";
 
-const PAPERS: Record<Year, number> = { "2025": 53, "2026": 54 };
 const TURNS: { who: string; side: "rev" | "auth"; q: string }[] = [
   { who: "Reviewer 1 asks", side: "rev", q: "it would be nice to have a comparison with their method, highlighting the improvements over previous art" },
   { who: "The authors answer", side: "auth", q: "we have now added a further comprehensive comparison against the full NLOT method" },
   { who: "Reviewer 1 is convinced", side: "rev", q: "the comparison (and improvements) with respect NLOT provides a clear improvement over previous SOTA" },
 ];
+let play = !readRoute().year && !matchMedia("(prefers-reduced-motion: reduce), (max-width: 760px)").matches && !seen();
+function seen() { try { return !!sessionStorage.getItem("intro"); } catch { return false; } }
+
 export default function VenuePage() {
-  const { value: p } = useLoad("2026/P5B97gZwRb", () => loadPaper("2026", "P5B97gZwRb"));
+  const [stage, setStage] = useState<Stage>(play ? "wait" : "done");
+  const [opened] = useState(play);
+  const onStage = useCallback((s: Stage) => {
+    if (s === "done") { play = false; try { sessionStorage.setItem("intro", "1"); } catch { play = false; } }
+    setStage(s);
+  }, []);
+  const { value: p, error } = useLoad("2026/P5B97gZwRb", () => loadPaper("2026", "P5B97gZwRb"));
   const at = useMemo(() => p && replayOf(p, reviewThreads(p)[0]).steps.slice(0, 3).map(s => s.stance), [p]);
+  const graph = useMemo(() => {
+    if (!p) return undefined;
+    const ids = reviewThreads(p)[0].messages.slice(0, 3).map(m => m.tid), spot = (nid: string): [number, number] => {
+      const [id, ac] = nid.split("__AC"); return [ids.indexOf(id), +ac - 1];
+    };
+    return {
+      sizes: reviewThreads(p)[0].messages.slice(0, 3).map(m => (m.text.match(/<AC\d+>/g) ?? []).length),
+      links: p.edges.filter(e => e[3] === "thread").map(([a, b, label]) => ({ from: spot(a), to: spot(b), label })).filter(l => l.from[0] >= 0 && l.to[0] >= 0),
+    };
+  }, [p]);
   const W = 1140, H = 285, x = (i: number) => W * (i + 0.5) / 3, y = (v: number) => H - 14 - v * (H - 28);
   const line = at && `M${x(0)} ${y(at[0])}` + at.slice(1).map((v, i) => {
     const m = (x(i) + x(i + 1)) / 2; return `C${m} ${y(at[i])} ${m} ${y(v)} ${x(i + 1)} ${y(v)}`;
   }).join("");
   return (
-    <main className="screen">
+    <main className={"screen" + (opened ? ` opening is-${stage}` : "")}>
+      {stage !== "done" && <Intro graph={graph} failed={!!error} onStage={onStage} />}
       <div className="home">
         <div className="home-top">
           <div>
@@ -35,7 +55,7 @@ export default function VenuePage() {
               Choose a paper
               <svg viewBox="0 0 30 34" width="30" height="34" aria-hidden="true"><path d="M3 9C15 8 21 15 21 29M15 22.5L21 29.5L27 22.5" /></svg>
             </span>
-            <span className="home-pair">{[...YEARS].reverse().map(y => <a key={y} href={hrefOf({ year: y })}><b>ICLR {y}</b><span>{PAPERS[y]} papers</span></a>)}</span>
+            <span className="home-pair">{[...YEARS].reverse().map(y => <a key={y} href={hrefOf({ year: y })}>ICLR {y}</a>)}</span>
           </nav>
         </div>
         <section className="home-debate" aria-label="A real discussion">

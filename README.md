@@ -15,11 +15,17 @@ This folder is the root of the repository. In Settings → Pages choose "GitHub 
 runs `.github/workflows/deploy.yml`, which builds and publishes the site. All paths are relative, so the repository can
 have any name.
 
+## Opening
+
+The first page opens on a short animation (`src/components/Intro.tsx`, `src/lib/descent.ts`): real sentences of one discussion,
+their arguments and relations, then the stance of the reviewer. It plays once per tab, a click or a key skips it, and it is off
+on small screens and with reduced motion.
+
 ## Data
 
 `public/data/<year>/` is a sample of the 2,000 papers per edition that we evaluate: 50 drawn at random (25 accepted, 25
 rejected), plus those cited in our paper (3 for 2025, 4 for 2026). `index.json` is the list used by the search, `p/<id>.bin` is
-one paper (gzipped JSON). If the number of papers changes, update `PAPERS` in `src/components/VenuePage.tsx`.
+one paper (gzipped JSON).
 
 Names of authors and public commenters, email addresses and personal accounts are hidden. OpenReview IDs, which are
 already anonymous, and the names of third parties in citations are kept.
