@@ -10,6 +10,7 @@ import { SEM_GRADIENT, semColor } from "../lib/semantics";
 import { outcomeWord, type Message, type Paper } from "../lib/types";
 import Icon from "./Icon";
 import Menu from "./Menu";
+import SourceNote from "./SourceNote";
 import TaggedText from "./TaggedText";
 
 const SPEEDS = [0.5, 1, 2, 4];
@@ -81,6 +82,7 @@ export default function ReplayView({ paper, role, thread, hrefThread, onReveal }
         {me && <p className="replay-me">You are <b>{me === "auth" ? "the authors" : me === "meta" ? "the meta-reviewer" : me === "decision" ? "the program chair" : one ? prettySignature(one.name) : "every reviewer"}</b></p>}
       </div>
       <Player key={`${role}|${one?.i}`} paper={paper} o={o} onReveal={onReveal} />
+      <SourceNote id={paper.paper_id} short />
     </div>
     </Me.Provider>
   );

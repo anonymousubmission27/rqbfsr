@@ -116,6 +116,12 @@ function renderInlines(xs: Inline[], c: Ctx): ReactNode[] {
   });
 }
 
+const CUT = "[...]";
+function withCuts(text: string, c: Ctx): ReactNode {
+  if (!c.tid.startsWith("meta|") || !text.includes(CUT)) return text;
+  return text.split(CUT).flatMap((t, i) => i ? [<span key={i} className="cut" title="Passage removed: it reveals the decision">{CUT}</span>, t] : [t]);
+}
+
 function pieces(s: number, e: number, c: Ctx): ReactNode[] {
   const out: ReactNode[] = [];
   let i = s;
@@ -126,7 +132,7 @@ function pieces(s: number, e: number, c: Ctx): ReactNode[] {
     const str = c.P.text.slice(i, j);
     const k = c.key.n++;
     out.push(o ? <AcPiece key={k} ac={o} s={i} e={j} text={str} c={c} />
-      : <span key={k} className="non-arg">{str}</span>);
+      : <span key={k} className="non-arg">{withCuts(str, c)}</span>);
     i = j;
   }
   return out;
@@ -183,7 +189,7 @@ function AcPiece({ ac, s, e, text, c, children }: { ac: string; s: number; e: nu
   if (!n) {
     return (
       <span className={`ac ${tint}`} data-ac={ac} title={`${ac} · not in the graph`}>
-        {isFirst && <span className="ac-id">{ac}</span>}{children ?? text}
+        {isFirst && <span className="ac-id">{ac}</span>}{children ?? withCuts(text, c)}
       </span>
     );
   }
@@ -198,7 +204,7 @@ function AcPiece({ ac, s, e, text, c, children }: { ac: string; s: number; e: nu
     <span className={`ac ${tint} linked${c.onOpen ? "" : " still"}${rel.length ? "" : " lonely"}`} data-nid={nid} data-ac={ac} title={title}
       onClick={() => { if (!getSelection()?.toString()) c.onOpen?.(nid); }}>
       {isFirst && <span className="ac-id">{n.label}</span>}
-      {children ?? text}
+      {children ?? withCuts(text, c)}
       {v != null && <span className="sdot">{shortScore(v)}</span>}
     </span>
   );

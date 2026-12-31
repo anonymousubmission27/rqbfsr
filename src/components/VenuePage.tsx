@@ -4,7 +4,7 @@ import { loadPaper } from "../lib/data";
 import { reviewThreads } from "../lib/model";
 import { replayOf } from "../lib/replay";
 import { ROLES } from "../lib/roles";
-import { removalUrl } from "../lib/forum";
+import { openReviewUrl, removalUrl } from "../lib/forum";
 import { hrefOf, readRoute, YEARS, type Year } from "../lib/route";
 import Icon from "./Icon";
 import Intro, { type Stage } from "./Intro";
@@ -86,6 +86,7 @@ export default function VenuePage() {
             ))}
           </ol>
           <a className="home-go" href={hrefOf({ year: "2026", paper: "P5B97gZwRb", role: "external" })}>Replay the whole discussion<Icon name="back" size={15} className="flip" /></a>
+          <p className="home-source muted">Quotes from the discussion of <a href={openReviewUrl("P5B97gZwRb")} target="_blank" rel="noopener noreferrer">{p?.title ?? "this paper"}</a> on OpenReview.</p>
         </section>
         <About />
       </div>
@@ -100,7 +101,7 @@ function About() {
       <p>
         Arguments and relations were annotated automatically by Qwen2.5-32B and can be wrong. The texts come from OpenReview, under{" "}
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>; we only hid names and contacts, removed the
-        passages that reveal the decision, and marked the arguments. Anyone can request the removal of a discussion by{" "}
+        passages that reveal the decision, shown as [...], and marked the arguments. Anyone can request the removal of a discussion by{" "}
         <a href={removalUrl()} target="_blank" rel="noopener noreferrer">opening an issue</a>, without giving a reason. Not affiliated with ICLR or OpenReview.
       </p>
     </div>
