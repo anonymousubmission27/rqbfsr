@@ -50,7 +50,7 @@ function build(p: Paper): Why | null {
 
   const byThread = new Map(threads.map(t => [t.i, t]));
   const decisive = (kind: "rev" | "meta") => Object.values(g.node)
-    .filter(n => n.kind === kind && !n.leak && (g.out[n.id] ?? []).length > 0)
+    .filter(n => n.kind === kind && (g.out[n.id] ?? []).length > 0)
     .map((node): Decisive => ({ node, thread: byThread.get(node.thread as number) ?? null, without: run(id => id !== node.id).Acceptance }))
     .filter(x => (accept ? acceptance - x.without : x.without - acceptance) >= MIN)
     .sort((a, b) => (accept ? a.without - b.without : b.without - a.without));

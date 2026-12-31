@@ -10,10 +10,10 @@ const signed = (v: number) => (Math.abs(v) < 0.005 ? "0.00" : `${v > 0 ? "+" : "
 const nameOf = (r: { thread: PushRow["thread"] }) => (r.thread ? who(r.thread) : "Meta-review");
 const TOP = 4;
 
-export default function WhySection({ paper, onText, onGraph }: Nav) {
+export default function WhySection({ paper, onText }: Nav) {
   const w = useMemo(() => whyOf(paper), [paper]);
   if (!w) return null;
-  const nav = { paper, onText, onGraph }, same = outcomeWord(w.accept) === paper.decision;
+  const nav = { paper, onText }, same = outcomeWord(w.accept) === paper.decision;
   const cells = w.rows.flatMap(r => ASPECTS.map(a => ({ r, a, v: r.push[a] }))).filter(c => (w.accept ? c.v : -c.v) >= 0.005).sort((x, y) => Math.abs(y.v) - Math.abs(x.v)).slice(0, 2);
   const max = Math.max(0.01, ...w.rows.flatMap(r => ASPECTS.map(a => Math.abs(r.push[a]))));
   const gain = w.noRebuttal == null ? 0 : w.acceptance - w.noRebuttal, flipped = w.noRebuttal != null && (w.noRebuttal >= 0.5) !== w.accept;

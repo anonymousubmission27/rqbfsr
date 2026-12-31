@@ -49,8 +49,7 @@ are one turn), and solves the graph again after each turn (one thread can also b
 ## Pages of a perspective
 
 Replay, Overview (the paper in one page: scores, stances, criticisms and their status; for the authors
-also why the graphs reach their outcome, see `src/lib/why.ts`) and Discussion (the full text). The Graph
-page is off for now: `GRAPH_PAGE` in `src/lib/route.ts` turns it back on.
+also why the graphs reach their outcome, see `src/lib/why.ts`) and Discussion (the full text).
 
 ## Line of time
 
@@ -59,7 +58,7 @@ The profile on the first page counts the messages of every day, per paper, over 
 
 ## Colours
 
-Green is always support and red is always attack. After a semantics is computed ("Reasoning"), the nodes also go from red
+Green is always support and red is always attack. In the replay, the nodes also go from red
 (strength 0) to green (strength 1). The rest of the interface is blue.
 Accept is always green and Reject always red. In the text, an argument is highlighted in the colour of who writes it (reviewer
 yellow, authors light blue, meta-review violet, grey if it is not in the graph), in two tints that alternate.

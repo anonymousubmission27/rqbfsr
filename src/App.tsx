@@ -51,12 +51,10 @@ export default function App() {
     return () => mq.removeEventListener("change", on);
   }, []);
   const dark = theme === "dark" || (theme === "system" && systemDark);
-  const [appliedDark, setAppliedDark] = useState(dark);
   useLayoutEffect(() => {
     if (theme === "system") delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = theme;
-    setAppliedDark(dark);
-  }, [theme, dark]);
+  }, [theme]);
 
   const { year, paper: pid, role } = route;
   const paper = useLoad<Paper>(year && pid ? `${year}/${pid}` : null, () => loadPaper(year!, pid!));
@@ -84,7 +82,7 @@ export default function App() {
           : !pid ? <PaperPicker key={year} year={year} />
           : !paper.value ? <main className="screen"><LoadState error={paper.error} retry={paper.retry} what="the paper" /></main>
           : !role ? <RolePicker year={year} paper={paper.value} />
-          : <PaperPage key={`${year}/${pid}`} route={route} year={year} role={role} paper={paper.value} dark={appliedDark} />}
+          : <PaperPage key={`${year}/${pid}`} route={route} year={year} role={role} paper={paper.value} />}
       </ErrorBoundary>
     </div>
   );

@@ -172,7 +172,7 @@ function Player({ paper, o, onReveal }: { paper: Paper; o: Overall; onReveal: ()
                         {splitFields(m.text).map((f, j) => (
                           <div key={j} className="msg-field">
                             {f.label && <strong className="field-name">{f.label}</strong>}
-                            <TaggedText text={f.text} tid={m.tid} g={g} score={none} aspect={none} onOpen={show} openTo="show it in the graph" />
+                            <TaggedText text={f.text} tid={m.tid} g={g} score={none} onOpen={show} openTo="show it in the graph" />
                           </div>
                         ))}
                       </div>

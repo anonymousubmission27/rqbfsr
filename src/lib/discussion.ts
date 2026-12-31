@@ -50,7 +50,7 @@ export function discussionOf(p: Paper): Discussion {
       }
     }
   }
-  const meta = Object.values(g.node).filter(n => n.kind === "meta" && !n.leak).map((node): MetaPoint => ({
+  const meta = Object.values(g.node).filter(n => n.kind === "meta").map((node): MetaPoint => ({
     node, weight: p.scores?.[node.id]?.[0] ?? 1, criteria: out(node.id).map(e => ({ name: e.node.label, l: e.l })),
   }));
   const d = { points, meta };

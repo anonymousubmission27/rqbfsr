@@ -1,5 +1,5 @@
 import type {
-  GraphEdge, GraphIndex, GraphNode, Leakage, LoadedData, MeanLink, Message, Paper, RawEdge, RelationLabel, Thread, ViewerData,
+  GraphEdge, GraphIndex, GraphNode, LoadedData, MeanLink, Message, Paper, RawEdge, RelationLabel, Thread, ViewerData,
 } from "./types";
 import { polarities, type Polarity } from "./polarity";
 
@@ -13,49 +13,10 @@ export const criterionId = (owner: string, a: string): string => `${owner}:${a}`
 export const stanceId = (owner: string): string => `stance:${owner}`;
 export const REVIEWERS_MEAN = "stance:reviewers";
 export const ownerOf = (t: Thread): string => t.messages[0].tid.split("|")[0];
-const weightOk = (x: unknown) => typeof x === "number" && x >= 0 && x <= 1;
-export const isAspectWeights = (v: unknown): boolean =>
-  !!v && typeof v === "object" && ASPECTS.every(a => weightOk((v as Record<string, unknown>)[a]));
-export const aspectWeightsText = (w: AspectWeights): string => ASPECTS.map(a => `${a[0]} ${w[a]}`).join(" · ");
 export const REL: Record<RelationLabel, [string, string]> = {
   s: ["supports", "supported by"],
   a: ["attacks", "attacked by"],
 };
-
-export const ASPECT_INFO: Record<string, { name: string; short: string; criterion: string | null }> = {
-  soundness_correctness: { name: "Soundness/correctness", short: "Correct.", criterion: "Soundness" },
-  substance: { name: "Substance", short: "Subst.", criterion: "Soundness" },
-  meaningful_comparison: { name: "Meaningful comparison", short: "Compar.", criterion: "Soundness" },
-  replicability: { name: "Replicability", short: "Replic.", criterion: "Soundness" },
-  clarity: { name: "Clarity", short: "Clarity", criterion: "Presentation" },
-  typos: { name: "Typos", short: "Typos", criterion: "Presentation" },
-  originality: { name: "Originality", short: "Orig.", criterion: "Contribution" },
-  motivation_impact: { name: "Motivation/impact", short: "Motiv.", criterion: "Contribution" },
-  other: { name: "Other", short: "Other", criterion: null },
-};
-export const ASPECT_KEYS = Object.keys(ASPECT_INFO);
-
-export const aspectOf = (p: Paper, nid: string): string | null => {
-  const a = p.aspects?.[nid];
-  return a && a in ASPECT_INFO ? a : null;
-};
-export const aspectName = (a: string): string => ASPECT_INFO[a]?.name ?? a;
-
-export function aspectCounts(p: Paper): [string, number][] {
-  const counts = new Map<string, number>();
-  for (const a of Object.values(p.aspects ?? {})) counts.set(a, (counts.get(a) ?? 0) + 1);
-  return ASPECT_KEYS.filter(k => counts.has(k)).map(k => [k, counts.get(k)!]);
-}
-
-export function aspectGroups(p: Paper): { criterion: string | null; total: number; aspects: [string, number][] }[] {
-  const counts = aspectCounts(p);
-  return [...ASPECTS, null]
-    .map(c => {
-      const aspects = counts.filter(([a]) => ASPECT_INFO[a].criterion === c);
-      return { criterion: c, total: aspects.reduce((k, [, n]) => k + n, 0), aspects };
-    })
-    .filter(x => x.aspects.length > 0);
-}
 
 export type Segment = { t: "text"; s: string } | { t: "ac"; ac: string; s: string };
 
@@ -83,24 +44,6 @@ export const countAC = (text: string | undefined): number => parseTagged(text ??
 export const nodeId = (tid: string, ac: string): string => `${tid}__${ac}`;
 export const graphThreads = (p: Paper): Thread[] => p.threads.filter(t => t.graph !== false && t.review !== false);
 export const reviewThreads = (p: Paper): Thread[] => p.threads.filter(t => t.review !== false);
-export const toAspect = (e: GraphEdge): boolean => e.k !== "thread";
-export const leakagesOf = (p: Paper): Leakage[] => (p.metareview?.leakage ?? []).filter(l => l && typeof l.id === "string");
-export const leakLabel = (id: string): string => id.slice(id.lastIndexOf("__") + 2);
-export function metaTaggedText(p: Paper): string {
-  const mr = p.metareview;
-  if (!mr) return "";
-  const lt = mr.leakage_text, ls = leakagesOf(p);
-  if (!lt || !ls.length) return mr.text;
-  const owners = ls.flatMap(l => Array<Leakage>(Math.max(1, Array.isArray(l.spans) ? l.spans.length : 1)).fill(l));
-  let k = 0;
-  return lt.replace(/\[leakage\]([\s\S]*?)\[leakage\]/g, (_, body: string) => {
-    const l = owners[k++];
-    if (!l) return body;
-    const n = leakLabel(l.id).replace(/^L/, "");
-    return `<LK${n}>${body}</LK${n}>`;
-  });
-}
-
 export const roleOf = (m: Message): string =>
   m.area_chair ? "area chair" : m.speaker === "author" ? "authors" : "reviewer";
 
@@ -170,12 +113,6 @@ export function graphIndex(
   const mr = withMeta ? p.metareview : null;
   if (mr) {
     add(mr.text, mr.tid, { kind: "meta", thread: "META", turn: 0, who: "Meta-review" }, ac => ac.replace("AC", "M"));
-    for (const l of leakagesOf(p)) {
-      const pol = l.polarity === "reject" ? "reject" : "accept";
-      node[l.id] = { id: l.id, label: leakLabel(l.id), kind: "meta", thread: "META", turn: 0, ac: leakLabel(l.id), tid: mr.tid,
-        text: l.text.trim(), who: `Meta-review · leakage (${pol})`,
-        leak: { polarity: pol, weight: typeof l.weight === "number" ? l.weight : 1 } };
-    }
     top(META, "META", "Meta-review");
   }
   if (owners.length) {
@@ -223,14 +160,11 @@ export function graphIndex(
 }
 
 export type MetaScore = "fixed" | "argument" | "classification";
-export const META_SCORES: [MetaScore, string][] = [["fixed", "1 (all)"], ["argument", "argument"], ["classification", "classification"]];
-export const isMetaScore = (v: unknown): boolean => META_SCORES.some(([k]) => k === v);
 
 export function scoreColOf(p: Paper, nid: string, col: string, meta: MetaScore = "fixed"): string | null {
   if (!col) return null;
   const n = graphIndex(p).node[nid];
   if (n && (n.kind === "asp" || n.kind === "stance" || n.kind === "dec")) return null;
-  if (n?.leak) return null;
   if (n?.kind === "meta") return meta === "fixed" ? null : meta;
   return col;
 }
@@ -243,32 +177,13 @@ export function scoreOf(
   const n = graphIndex(p).node[nid];
   if (n?.kind === "asp") return aspW[n.crit as Aspect] ?? 0.5;
   if (n?.kind === "stance" || n?.kind === "dec") return null;
-  if (n?.leak) return n.leak.weight;
   const c = scoreColOf(p, nid, col, meta);
   if (n?.kind === "meta" && (c == null || !scoreCols.includes(c) || p.scores?.[nid]?.[scoreCols.indexOf(c)] == null)) return 1;
   const v = c == null ? null : p.scores?.[nid]?.[scoreCols.indexOf(c)];
   return v ?? (n ? 0.5 : null);
 }
-
-export const scoreName = (col: string): string => col;
-export const scoreCode = scoreName;
-export const rawScoreOf = (p: Paper, nid: string, col: string, scoreCols: string[]): number | null =>
-  p.scores?.[nid]?.[scoreCols.indexOf(col)] ?? null;
-export const fmtScore = (v: number | null): string => (v == null ? "–" : String(+v.toFixed(4)));
 export const shortScore = (v: number): string => String(+v.toFixed(2));
 export const fmt = (v: number | null | undefined): string => (v == null ? "–" : String(v));
-
-export interface GraphStats { args: number; support: number; attack: number; inThreads: number; reviewCriteria: number; metaCriteria: number; isolated: number }
-
-export function graphStats(g: GraphIndex): GraphStats {
-  const args = Object.values(g.node).filter(n => n.kind === "rev" || n.kind === "auth" || n.kind === "meta");
-  const n = (f: (e: GraphEdge) => boolean) => g.edges.filter(f).length;
-  return {
-    args: args.length, support: n(e => e.l === "s"), attack: n(e => e.l === "a"), inThreads: n(e => e.k === "thread"),
-    reviewCriteria: n(e => e.k === "review_aspect"), metaCriteria: n(e => e.k === "metareview_aspect"),
-    isolated: args.filter(x => !g.out[x.id] && !g.inc[x.id]).length,
-  };
-}
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null;
 

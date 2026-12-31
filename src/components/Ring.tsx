@@ -23,7 +23,7 @@ function build(p: Paper) {
   const sectors = [
     ...reviews.map((t, k) => ({ thread: t.i as number | "META", label: `R${k + 1}`, sides: (["rev", "asp", "auth"] as Side[]) })),
     { thread: "META" as const, label: "Meta-review", sides: (["meta", "asp"] as Side[]) },
-  ].map(x => ({ ...x, groups: x.sides.map(side => ({ side, list: nodes.filter(n => n.kind === side && n.thread === x.thread && !n.leak) })).filter(q => q.list.length) }))
+  ].map(x => ({ ...x, groups: x.sides.map(side => ({ side, list: nodes.filter(n => n.kind === side && n.thread === x.thread) })).filter(q => q.list.length) }))
     .filter(x => x.groups.some(q => q.side !== "asp"));
   const size = (q: { side: Side; list: unknown[] }) => q.list.length * (q.side === "asp" ? 3 : 1);
   const IN = 0.045, GAP = 0.2;

@@ -2,7 +2,6 @@
 export interface Plain {
   text: string;
   owner: (string | null)[];
-  leak?: (string | null)[];
 }
 
 export interface Range {
@@ -29,26 +28,22 @@ export type Block =
 
 export function stripTags(tagged: string): Plain {
   let text = "";
-  const owner: (string | null)[] = [], leak: (string | null)[] = [];
-  const re = /<(\/?)(AC\d+|LK\d+)>/g;
+  const owner: (string | null)[] = [];
+  const re = /<(\/?)(AC\d+)>/g;
   let m: RegExpExecArray | null;
-  let pos = 0, ac: string | null = null, lk: string | null = null;
+  let pos = 0, ac: string | null = null;
   const push = (s: string) => {
     text += s;
-    for (let i = 0; i < s.length; i++) { owner.push(ac); leak.push(lk); }
+    for (let i = 0; i < s.length; i++) owner.push(ac);
   };
   while ((m = re.exec(tagged))) {
     push(tagged.slice(pos, m.index));
     pos = re.lastIndex;
-    const isLeak = m[2].startsWith("LK");
-    if (!m[1]) {
-      if (isLeak) lk = `L${m[2].slice(2)}`; else ac = m[2];
-    } else if (isLeak) {
-      if (lk === `L${m[2].slice(2)}`) lk = null;
-    } else if (ac === m[2]) ac = null;
+    if (!m[1]) ac = m[2];
+    else if (ac === m[2]) ac = null;
   }
   push(tagged.slice(pos));
-  return leak.some(x => x) ? { text, owner, leak } : { text, owner };
+  return { text, owner };
 }
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
@@ -375,8 +370,7 @@ export function splitFields(tagged: string): { label: string | null; text: strin
     const at = m.index + m[1].length;
     const before = tagged.slice(0, at);
     const open = (before.match(/<AC\d+>/g) ?? []).length, close = (before.match(/<\/AC\d+>/g) ?? []).length;
-    const lOpen = (before.match(/<LK\d+>/g) ?? []).length, lClose = (before.match(/<\/LK\d+>/g) ?? []).length;
-    if (open === close && lOpen === lClose) cuts.push({ at, body: m.index + m[0].length, label: m[2].trim() });
+    if (open === close) cuts.push({ at, body: m.index + m[0].length, label: m[2].trim() });
   }
   if (!cuts.length) return [{ label: null, text: tagged }];
   const out: { label: string | null; text: string }[] = [];

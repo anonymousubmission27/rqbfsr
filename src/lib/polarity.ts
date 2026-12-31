@@ -3,8 +3,6 @@ import { graphThreads, nodeId, parseTagged } from "./model";
 import type { Paper } from "./types";
 
 export type Polarity = "str" | "weak";
-export const isPolList = (v: unknown): boolean => Array.isArray(v) && v.every(k => k === "str" || k === "weak");
-export const POLARITY_NAME: Record<Polarity, string> = { str: "Strength", weak: "Weakness" };
 
 export const STRENGTHS = /^(critical )?strengths?$/i;
 const cache = new WeakMap<Paper, Record<string, Polarity>>();
@@ -26,5 +24,3 @@ export function polarities(p: Paper): Record<string, Polarity> {
   cache.set(p, out);
   return out;
 }
-
-export const polarityOf = (p: Paper, nid: string): Polarity | null => polarities(p)[nid] ?? null;

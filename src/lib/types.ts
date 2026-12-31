@@ -2,8 +2,7 @@ export type Decision = "Accept" | "Reject";
 export const outcomeWord = (accepted: boolean) => (accepted ? "Accept" : "Reject");
 export type Speaker = "reviewer" | "author";
 export type RelationLabel = "s" | "a";
-export type EdgeKind = "thread" | "metareview_aspect" | "review_aspect"
-  | "leakage_aspect";
+export type EdgeKind = "thread" | "metareview_aspect" | "review_aspect";
 
 export interface Message {
   message_id?: string;
@@ -39,19 +38,9 @@ export interface MetaReview {
   tid: string;
   text: string;
   segmented?: boolean;
-  leakage_text?: string;
-  leakage?: Leakage[];
   note_id?: string;
   date?: string | null;
   signature?: string;
-}
-
-export interface Leakage {
-  id: string;
-  text: string;
-  spans?: string[];
-  polarity: "accept" | "reject";
-  weight: number;
 }
 
 export interface DecisionNote {
@@ -75,7 +64,6 @@ export interface Paper {
   edges: RawEdge[];
   scores?: Record<string, number[]>;
   score_labels?: Record<string, string>;
-  aspects?: Record<string, string>;
   review_criteria?: RawEdge[];
   abstract?: string;
   tldr?: string;
@@ -118,7 +106,6 @@ export interface GraphNode {
   tid?: string;
   speaker?: Speaker;
   crit?: string;
-  leak?: { polarity: "accept" | "reject"; weight: number };
 }
 
 export interface GraphEdge {
@@ -147,18 +134,4 @@ export interface LoadedData {
   scoreCols: string[];
   errors: string[];
   source: string;
-}
-
-export type FocusMode = "fade" | "near" | "chain" | "paths";
-
-export type ColorBy = "role" | "polarity";
-
-export type NodeClass = string;
-
-export interface GraphFilters {
-  sup: boolean;
-  att: boolean;
-  iso: boolean;
-  thread: string;
-  focus: FocusMode;
 }

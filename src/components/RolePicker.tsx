@@ -29,7 +29,7 @@ export default function RolePicker({ year, paper }: { year: Year; paper: Paper }
         <header>
           <p className="muted role-area">{[paper.primary_area, many(reviews.length, "reviewer"), many(messages, "message"), many(args, "argument")].filter(Boolean).join(" · ")}</p>
           <h1 className="page-title">{paper.title}</h1>
-          {paper.tldr?.trim() && <div className="lead"><TaggedText text={paper.tldr} tid="" g={graphIndex(paper)} score={none} aspect={none} onOpen={none} /></div>}
+          {paper.tldr?.trim() && <div className="lead"><TaggedText text={paper.tldr} tid="" g={graphIndex(paper)} score={none} onOpen={none} /></div>}
         </header>
         <div className="roles-body">
           <figure className="roles-ring">

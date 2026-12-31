@@ -1,8 +1,8 @@
-import { Suspense, lazy, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { FlashRequest } from "../App";
 import { graphIndex, reviewThreads } from "../lib/model";
 import { ROLES } from "../lib/roles";
-import { GRAPH_PAGE, go, hrefOf, onRouteClick, type Route, type View, type Year } from "../lib/route";
+import { go, hrefOf, onRouteClick, type Route, type View, type Year } from "../lib/route";
 import type { Role } from "../lib/roles";
 import type { Paper } from "../lib/types";
 import ErrorBoundary from "./ErrorBoundary";
@@ -12,33 +12,25 @@ import RoleView from "./RoleView";
 import SourceNote from "./SourceNote";
 import TextView from "./TextView";
 
-const GraphView = GRAPH_PAGE ? lazy(() => import("./GraphView")) : null;
-const VIEWS: [View, string][] = [["replay", "Replay"], ["overview", "Overview"], ["text", "Discussion"], ...(GRAPH_PAGE ? [["graph", "Graph"] as [View, string]] : [])];
+const VIEWS: [View, string][] = [["replay", "Replay"], ["overview", "Overview"], ["text", "Discussion"]];
 const COLS = ["argument"];
 
-export default function PaperPage({ route, year, role, paper, dark }: { route: Route; year: Year; role: Role; paper: Paper; dark: boolean }) {
+export default function PaperPage({ route, year, role, paper }: { route: Route; year: Year; role: Role; paper: Paper }) {
   const reviews = useMemo(() => reviewThreads(paper), [paper]);
   const reviewer = role === "reviewer" && reviews.some(t => t.i === route.reviewer) ? route.reviewer : null;
   const here: Partial<Route> = { year, paper: paper.paper_id, role, reviewer: role === "reviewer" ? reviewer : route.reviewer, view: route.view };
   const [revealed, setRevealed] = useState(false);
   const covered = role === "chair" && !revealed;
   const shownPaper = useMemo(() => (covered ? { ...paper, decision_note: null } : role === "meta" ? { ...paper, threads: [], decision_note: null } : paper), [paper, covered, role]);
-  const [sel, setSel] = useState<string | null>(null);
   const [flash, setFlash] = useState<FlashRequest | null>(null);
 
   const to = (x: Partial<Route>) => go({ ...here, ...x });
-  const openGraph = GRAPH_PAGE ? (nid: string) => { setSel(nid); to({ view: "graph" }); } : undefined;
   const openText = (nid: string) => { setFlash(f => ({ nid, n: (f?.n ?? 0) + 1 })); to({ view: "text" }); };
   const clearFlash = useCallback(() => setFlash(null), []);
   const scope = `${role}|${reviewer}|${covered}`;
-  const preset = useMemo(() => ({
-    authors: true,
-    meta: role !== "author",
-    hidden: role === "meta" ? reviews.map(t => t.i) : reviewer != null ? paper.threads.filter(t => t.review && t.i !== reviewer).map(t => t.i) : [],
-  }), [role, reviewer, reviews, paper]);
 
   return (
-    <main className={`screen paper-screen${route.view === "graph" || route.view === "replay" ? " fill" : ""}`}>
+    <main className={`screen paper-screen${route.view === "replay" ? " fill" : ""}`}>
       <div className="paper-bar">
         <div className="role-tabs" role="group" aria-label="Perspective">
           {ROLES.filter(r => r.id !== "meta" || paper.metareview).map(r => (
@@ -60,21 +52,14 @@ export default function PaperPage({ route, year, role, paper, dark }: { route: R
             onReveal={() => setRevealed(true)} />
         ) : route.view === "overview" ? (
           <RoleView key={scope} role={role} paper={paper} reviewer={reviewer} covered={covered} onReveal={() => setRevealed(true)}
-            hrefReviewer={i => hrefOf({ ...here, reviewer: i })} onText={openText} onGraph={openGraph} />
-        ) : route.view === "text" ? (
+            hrefReviewer={i => hrefOf({ ...here, reviewer: i })} onText={openText} />
+        ) : (
           <div className="text-page">
             <h1 className="page-title">{paper.title}</h1>
             {covered && <Covered onReveal={() => setRevealed(true)} />}
             <TextView key={scope} paper={shownPaper} g={graphIndex(shownPaper)} scoreCol="argument" scoreCols={COLS} metaScore="argument"
-              initialFilter={reviewer != null ? String(reviewer) : "all"} onOpenNode={openGraph} flash={flash} onFlashDone={clearFlash} />
+              initialFilter={reviewer != null ? String(reviewer) : "all"} flash={flash} onFlashDone={clearFlash} />
             <SourceNote id={paper.paper_id} />
-          </div>
-        ) : GraphView && (
-          <div className="graph-page">
-            <Suspense fallback={<div className="load-state muted">Loading the graph…</div>}>
-              <GraphView key={scope} paper={paper} scoreCol="argument" scoreCols={COLS} metaScore="argument" preset={preset}
-                sel={sel} onSel={setSel} onShowInText={openText} dark={dark} />
-            </Suspense>
           </div>
         )}
       </ErrorBoundary>

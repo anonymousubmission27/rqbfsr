@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { leaves, parseMarkdown, stripTags, type Block, type Inline, type Plain } from "../lib/markdown";
-import { REL, aspectName, nodeId, shortScore } from "../lib/model";
+import { REL, nodeId, shortScore } from "../lib/model";
 import type { GraphIndex } from "../lib/types";
 
 interface Props {
@@ -8,7 +8,6 @@ interface Props {
   tid: string;
   g: GraphIndex;
   score: (nid: string) => number | null;
-  aspect: (nid: string) => string | null;
   onOpen?: (nid: string) => void;
   openTo?: string;
   markdown?: boolean;
@@ -19,7 +18,6 @@ interface Ctx {
   tid: string;
   g: GraphIndex;
   score: (nid: string) => number | null;
-  aspect: (nid: string) => string | null;
   onOpen?: (nid: string) => void;
   openTo: string;
   first: Map<string, number>;
@@ -27,7 +25,7 @@ interface Ctx {
   key: { n: number };
 }
 
-function TaggedText({ text, tid, g, score, aspect, onOpen, openTo = "open in the graph", markdown = true }: Props) {
+function TaggedText({ text, tid, g, score, onOpen, openTo = "open in the graph", markdown = true }: Props) {
   const parsed = useMemo(() => {
     const P = stripTags(text.trim());
     const blocks: Block[] | null = markdown ? parseMarkdown(P) : null;
@@ -44,7 +42,7 @@ function TaggedText({ text, tid, g, score, aspect, onOpen, openTo = "open in the
   }, [text, markdown]);
   useKatex(useMemo(() => !!parsed.blocks && hasMath(parsed.blocks), [parsed]));
 
-  const ctx: Ctx = { ...parsed, tid, g, score, aspect, onOpen, openTo, key: { n: 0 } };
+  const ctx: Ctx = { ...parsed, tid, g, score, onOpen, openTo, key: { n: 0 } };
   const hover = (e: MouseEvent<HTMLDivElement>, on: boolean) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>(".ac[data-ac]");
     if (!el) return;
@@ -120,36 +118,18 @@ function renderInlines(xs: Inline[], c: Ctx): ReactNode[] {
 
 function pieces(s: number, e: number, c: Ctx): ReactNode[] {
   const out: ReactNode[] = [];
-  const L = c.P.leak;
   let i = s;
   while (i < e) {
-    const o = c.P.owner[i], lk = L?.[i] ?? null;
+    const o = c.P.owner[i];
     let j = i + 1;
-    while (j < e && c.P.owner[j] === o && (L?.[j] ?? null) === lk) j++;
+    while (j < e && c.P.owner[j] === o) j++;
     const str = c.P.text.slice(i, j);
     const k = c.key.n++;
-    const body = lk ? <LeakPiece lk={lk} text={str} c={c} first={L![i - 1] !== lk} /> : null;
-    out.push(o ? <AcPiece key={k} ac={o} s={i} e={j} text={str} c={c}>{body ?? undefined}</AcPiece>
-      : body ? <span key={k} className="non-arg">{body}</span> : <span key={k} className="non-arg">{str}</span>);
+    out.push(o ? <AcPiece key={k} ac={o} s={i} e={j} text={str} c={c} />
+      : <span key={k} className="non-arg">{str}</span>);
     i = j;
   }
   return out;
-}
-
-function LeakPiece({ lk, text, c, first }: { lk: string; text: string; c: Ctx; first: boolean }) {
-  const nid = nodeId(c.tid, lk);
-  const n = c.g.node[nid];
-  const pol = n?.leak?.polarity;
-  const rel = n ? (c.g.out[nid] ?? []).map(x => `→ ${REL[x.l][0]} ${c.g.node[x.t].label}`) : [];
-  const title = n
-    ? `${n.label} · leakage${pol ? ` (${pol})` : ""} · weight ${n.leak?.weight ?? 1}\n${rel.length ? rel.join("\n") + (c.onOpen ? `\n(click: ${c.openTo})` : "") : "no relation"}`
-    : `${lk} · leakage · not in the graph`;
-  return (
-    <span className={`leak${pol ? ` leak-${pol}` : ""}${n ? ` linked${c.onOpen ? "" : " still"}` : ""}`} data-nid={n ? nid : undefined} title={title}
-      onClick={n && c.onOpen ? ev => { ev.stopPropagation(); if (!getSelection()?.toString()) c.onOpen?.(nid); } : undefined}>
-      {first && <span className="leak-id">{lk}</span>}{text}
-    </span>
-  );
 }
 
 type Katex = Pick<typeof import("katex"), "renderToString">;
@@ -212,8 +192,7 @@ function AcPiece({ ac, s, e, text, c, children }: { ac: string; s: number; e: nu
     ...out.map(x => `→ ${REL[x.l][0]} ${c.g.node[x.t].label}`),
     ...inc.map(x => `← ${REL[x.l][1]} ${c.g.node[x.s].label}`),
   ];
-  const a = c.aspect(nid);
-  const title = `${n.label} · ${n.who}${a ? ` · ${aspectName(a)}` : ""}\n${rel.length ? rel.join("\n") + (c.onOpen ? `\n(click: ${c.openTo})` : "") : "no relation"}`;
+  const title = `${n.label} · ${n.who}\n${rel.length ? rel.join("\n") + (c.onOpen ? `\n(click: ${c.openTo})` : "") : "no relation"}`;
   const v = isLast ? c.score(nid) : null;
   return (
     <span className={`ac ${tint} linked${c.onOpen ? "" : " still"}${rel.length ? "" : " lonely"}`} data-nid={nid} data-ac={ac} title={title}
@@ -221,7 +200,6 @@ function AcPiece({ ac, s, e, text, c, children }: { ac: string; s: number; e: nu
       {isFirst && <span className="ac-id">{n.label}</span>}
       {children ?? text}
       {v != null && <span className="sdot">{shortScore(v)}</span>}
-      {isLast && a && <span className={`aspect-chip inline x-${a}`}>{aspectName(a)}</span>}
     </span>
   );
 }

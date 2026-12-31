@@ -5,5 +5,5 @@ export default defineConfig({
   plugins: [react()],
   base: "./",
   worker: { format: "es" },
-  build: { rollupOptions: { output: { manualChunks: { cytoscape: ["cytoscape"], react: ["react", "react-dom"] } } } },
+  build: { rollupOptions: { output: { manualChunks: { react: ["react", "react-dom"] } } } },
 });

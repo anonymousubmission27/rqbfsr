@@ -4,7 +4,7 @@ import {
   countNodes, dateValue, fmtDate, formOf, prettySignature, replyTree, roleOfMessage, scoreNumber, type NoteNode, type Role, type ScoreInfo,
 } from "../lib/forum";
 import { splitFields } from "../lib/markdown";
-import { aspectOf, countAC, fmt, leakagesOf, metaTaggedText, scoreOf, type MetaScore } from "../lib/model";
+import { countAC, fmt, scoreOf, type MetaScore } from "../lib/model";
 import { oneOf, usePref } from "../lib/prefs";
 import type { GraphIndex, Message, Paper, Thread } from "../lib/types";
 import Menu from "./Menu";
@@ -16,7 +16,6 @@ interface Props {
   scoreCol: string;
   scoreCols: string[];
   metaScore: MetaScore;
-  onOpenNode?: (nid: string) => void;
   flash: FlashRequest | null;
   onFlashDone: () => void;
   initialFilter?: string;
@@ -28,26 +27,22 @@ interface TextOpts {
   g: GraphIndex;
   markdown: boolean;
   score: (nid: string) => number | null;
-  aspect: (nid: string) => string | null;
-  onOpen?: (nid: string) => void;
   submission: string;
   form: ScoreInfo[];
 }
 
 const fieldTitle = (key: string) => key.replace(/_/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
 
-export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, onOpenNode, flash, onFlashDone, initialFilter = "all" }: Props) {
+export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, flash, onFlashDone, initialFilter = "all" }: Props) {
   const [hl, setHl] = usePref("hl", true);
   const [ids, setIds] = usePref("ids", false);
   const [dim, setDim] = usePref("dim", false);
   const [markdown, setMarkdown] = usePref("markdown", true);
   const [showScores, setShowScores] = usePref("text-scores", false);
-  const [showAspects, setShowAspects] = usePref("aspects", true);
   const [sort, setSort] = usePref<Sort>("forum-sort", "new", oneOf("old", "new"));
   const [showAuthors, setShowAuthors] = useState(true);
   const [showMeta, setShowMeta] = useState(true);
   const keep = useCallback((m: Message) => showAuthors || m.speaker !== "author", [showAuthors]);
-  const hasAspects = Object.keys(paper.aspects ?? {}).length > 0;
   const [filter, setFilter] = useState(initialFilter);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<string | null>(null);
@@ -55,8 +50,7 @@ export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, onO
 
   const score = useCallback((nid: string) => (showScores ? scoreOf(paper, nid, scoreCol, scoreCols, metaScore) : null),
     [paper, scoreCol, scoreCols, metaScore, showScores]);
-  const aspect = useCallback((nid: string) => aspectOf(paper, nid), [paper]);
-  const opts: TextOpts = { g, markdown, score, aspect, onOpen: onOpenNode, submission: "", form: formOf(paper) };
+  const opts: TextOpts = { g, markdown, score, submission: "", form: formOf(paper) };
 
   const visible = useMemo(() => paper.threads.filter(t => t.messages.some(keep)), [paper, keep]);
   const reviews = visible.filter(t => t.review !== false);
@@ -150,23 +144,7 @@ export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, onO
           kind="meta" signature={sig} date={mr.date} components={countAC(mr.text)} tid={mr.tid} collapsed={collapsed.has(mr.tid)} onToggle={toggle} />
         {!collapsed.has(mr.tid) && (
           <div className="note-content">
-            {splitFields(metaTaggedText(paper)).map((f, k) => <TextField key={k} label={f.label} text={f.text} tid={mr.tid} opts={opts} />)}
-            {leakagesOf(paper).length > 0 && (
-              <div className="note-field leak-list">
-                <strong className="field-name">Leakage:</strong>
-                {leakagesOf(paper).map(l => {
-                  const pol = l.polarity === "reject" ? "reject" : "accept";
-                  const n = g.node[l.id];
-                  return (
-                    <button key={l.id} className={`leak-chip leak-${pol}`} disabled={!n || !onOpenNode} onClick={() => onOpenNode?.(l.id)}
-                      title={`${l.text}\n${!n ? "not in the graph" : onOpenNode ? "(click: open in the graph)" : ""}`}>
-                      <span className="leak-id">{l.id.slice(l.id.lastIndexOf("__") + 2)}</span>
-                      {pol === "accept" ? "accept" : "reject"}{l.weight !== 1 && <span className="n">{l.weight}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            {splitFields(mr.text).map((f, k) => <TextField key={k} label={f.label} text={f.text} tid={mr.tid} opts={opts} />)}
           </div>
         )}
       </article>,
@@ -174,7 +152,7 @@ export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, onO
   }
 
   return (
-    <div className={`forum${hl ? " hl" : ""}${ids ? " show-ids" : ""}${dim ? " only-args" : ""}${showAspects ? " show-aspects" : ""}`} ref={root}>
+    <div className={`forum${hl ? " hl" : ""}${ids ? " show-ids" : ""}${dim ? " only-args" : ""}`} ref={root}>
       <div className="forum-section-title">
         <h3>Discussion</h3>
         <span className="muted">{shown} / {total} notes shown</span>
@@ -222,10 +200,9 @@ export default function TextView({ paper, g, scoreCol, scoreCols, metaScore, onO
             <Check on={markdown} onChange={setMarkdown} label="Markdown and formulas" hint="As on OpenReview" />
             <Check on={dim} onChange={setDim} label="Dim the text that is not an argument" />
             <div className="menu-section">Arguments</div>
-            <Check on={hl} onChange={setHl} label="Highlight" hint={onOpenNode && "Click an argument to open it in the graph"} />
+            <Check on={hl} onChange={setHl} label="Highlight" />
             <Check on={ids} onChange={setIds} label="Argument IDs" />
             {scoreCol && <Check on={showScores} onChange={setShowScores} label="Strength" />}
-            {hasAspects && <Check on={showAspects} onChange={setShowAspects} label="Aspects" />}
           </Menu>
         </div>
       </div>
@@ -331,7 +308,7 @@ function TextField({ label, text, tid, opts }: { label: string | null; text: str
     <div className="note-field">
       {label && <strong className="field-name">{label}:</strong>}
       <div className="field-value">
-        <TaggedText text={text} tid={tid} g={opts.g} score={opts.score} aspect={opts.aspect} onOpen={opts.onOpen} markdown={opts.markdown} />
+        <TaggedText text={text} tid={tid} g={opts.g} score={opts.score} markdown={opts.markdown} />
       </div>
     </div>
   );
@@ -365,7 +342,7 @@ function NoteHead({ title, invitation, kind, role, signature, date, components, 
   );
 }
 
-function Check({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint?: ReactNode }) {
+function Check({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
   return (
     <label className="menu-check">
       <input type="checkbox" checked={on} onChange={e => onChange(e.target.checked)} />

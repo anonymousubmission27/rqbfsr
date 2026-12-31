@@ -21,9 +21,8 @@ interface Props {
   onReveal: () => void;
   hrefReviewer: (i: number | null) => string;
   onText: (nid: string) => void;
-  onGraph?: (nid: string) => void;
 }
-export type Nav = Pick<Props, "paper" | "onText" | "onGraph">;
+export type Nav = Pick<Props, "paper" | "onText">;
 
 const num = (v: number | null, d = 1) => (v == null ? "–" : v.toLocaleString("en-US", { maximumFractionDigits: d }));
 export const who = (t: Thread) => prettySignature(t.name);
@@ -48,8 +47,8 @@ export default function RoleView(p: Props) {
 }
 type RoleProps = Props & { points: Point[]; metaPoints: MetaPoint[] };
 
-function MetaRole({ paper, metaPoints, onText, onGraph }: RoleProps) {
-  const nav = { paper, onText, onGraph };
+function MetaRole({ paper, metaPoints, onText }: RoleProps) {
+  const nav = { paper, onText };
   const v = valuesOf(paper), m = judgement(v), mean = v[REVIEWERS_MEAN];
   const sorted = [...metaPoints].sort((a, b) => b.weight - a.weight);
   const on = (a: string) => sorted.filter(x => x.criteria.some(c => c.name === a)), free = sorted.filter(x => !x.criteria.length);
@@ -92,7 +91,7 @@ function MetaItem({ m, ...nav }: { m: MetaPoint } & Nav) {
   );
 }
 
-function ChairRole({ paper, points, covered, onReveal, onText, onGraph }: RoleProps) {
+function ChairRole({ paper, points, covered, onReveal, onText }: RoleProps) {
   const r = reviewThreads(paper).map(t => t.rating[1]).filter((x): x is number => x != null);
   const weak = points.filter(x => !x.strength), pending = weak.filter(x => x.status === "contested" || x.status === "open");
   return (
@@ -104,16 +103,16 @@ function ChairRole({ paper, points, covered, onReveal, onText, onGraph }: RolePr
       <Section title="The reviewers side by side"><ReviewerTable paper={paper} points={points} /></Section>
       <Section title="Where each thread stands" hint={STANCE_HINT}><StanceTable paper={paper} meta /></Section>
       <Section title="To weigh before deciding" hint="Still contested or without a reply. Contested first, then by strength.">
-        <PointList points={[...pending].sort(byStatus)} paper={paper} onText={onText} onGraph={onGraph} empty="Nothing open: every point got a reply that was not contested." />
+        <PointList points={[...pending].sort(byStatus)} paper={paper} onText={onText} empty="Nothing open: every point got a reply that was not contested." />
       </Section>
-      {paper.metareview && <Section title="Meta-review"><MetaText paper={paper} onText={onText} onGraph={onGraph} /></Section>}
+      {paper.metareview && <Section title="Meta-review"><MetaText paper={paper} onText={onText} /></Section>}
       <Section title="Decision">{covered ? <Covered onReveal={onReveal} /> : <Outcome paper={paper} />}</Section>
     </>
   );
 }
 
-function ReviewerRole({ paper, points, reviewer, hrefReviewer, onText, onGraph }: RoleProps) {
-  const nav = { paper, onText, onGraph };
+function ReviewerRole({ paper, points, reviewer, hrefReviewer, onText }: RoleProps) {
+  const nav = { paper, onText };
   const reviews = reviewThreads(paper), t = reviews.find(x => x.i === reviewer) ?? null;
   if (!reviews.length) return <p>This paper has no reviews.</p>;
   const j = t && judgement(valuesOf(paper), ownerOf(t));
@@ -146,8 +145,8 @@ function ReviewerRole({ paper, points, reviewer, hrefReviewer, onText, onGraph }
   );
 }
 
-function AuthorRole({ paper, points, onText, onGraph }: RoleProps) {
-  const nav = { paper, onText, onGraph };
+function AuthorRole({ paper, points, onText }: RoleProps) {
+  const nav = { paper, onText };
   const weak = points.filter(x => !x.strength), n = (s: Status) => weak.filter(x => x.status === s).length;
   return (
     <>
@@ -164,8 +163,8 @@ function AuthorRole({ paper, points, onText, onGraph }: RoleProps) {
   );
 }
 
-function ExternalRole({ paper, points, onText, onGraph }: RoleProps) {
-  const nav = { paper, onText, onGraph };
+function ExternalRole({ paper, points, onText }: RoleProps) {
+  const nav = { paper, onText };
   const v = valuesOf(paper).Acceptance, says = v >= 0.5 ? "Accept" : "Reject";
   const top = (s: boolean) => points.filter(x => x.strength === s).sort(byWeight).slice(0, 5);
   return (
@@ -222,25 +221,24 @@ function Outcome({ paper, inline }: { paper: Paper; inline?: boolean }) {
   return inline ? o : <p>{o}</p>;
 }
 
-function MetaText({ paper, onText, onGraph }: Nav) {
+function MetaText({ paper, onText }: Nav) {
   const g = graphIndex(paper), mr = paper.metareview!;
   return (
     <div className="prose hl">
-      <TaggedText text={mr.text.replace(/^Metareview:\s*/i, "")} tid={mr.tid} g={g} score={none} aspect={none} onOpen={onGraph ?? onText} openTo={onGraph ? undefined : "open in the discussion"} />
+      <TaggedText text={mr.text.replace(/^Metareview:\s*/i, "")} tid={mr.tid} g={g} score={none} onOpen={onText} openTo="open in the discussion" />
     </div>
   );
 }
 const none = () => null;
 
 export function Txt({ text, paper }: { text: string } & Nav) {
-  return <TaggedText text={text} tid="" g={graphIndex(paper)} score={none} aspect={none} onOpen={none} />;
+  return <TaggedText text={text} tid="" g={graphIndex(paper)} score={none} onOpen={none} />;
 }
 
-export function Links({ id, onText, onGraph }: { id: string } & Nav) {
+export function Links({ id, onText }: { id: string } & Nav) {
   return (
     <span className="links">
       <button className="link-btn" onClick={() => onText(id)}>in the discussion</button>
-      {onGraph && <button className="link-btn" onClick={() => onGraph(id)}>in the graph</button>}
     </span>
   );
 }

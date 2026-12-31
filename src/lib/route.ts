@@ -1,12 +1,11 @@
 import type { MouseEvent } from "react";
 import { ROLES, type Role } from "./roles";
 
-export type View = "replay" | "overview" | "text" | "graph";
-export const GRAPH_PAGE = false;
+export type View = "replay" | "overview" | "text";
 export const YEARS = ["2025", "2026"] as const;
 export type Year = (typeof YEARS)[number];
 
-const SEGMENT: Record<View, string> = { replay: "replay", overview: "overview", text: "discussion", graph: "graph" };
+const SEGMENT: Record<View, string> = { replay: "replay", overview: "overview", text: "discussion" };
 const FIRST: View = "replay";
 export const META_THREAD = -1;
 
@@ -18,7 +17,7 @@ export function readRoute(): Route {
   const [year = "", paper = "", who = "", seg = ""] = location.hash.replace(/^#\/?/, "").split("/").map(decode);
   const [slug, n] = who.split("-");
   const role = ROLES.find(r => r.slug === slug)?.id ?? null;
-  const view = (Object.keys(SEGMENT) as View[]).find(v => SEGMENT[v] === seg && (GRAPH_PAGE || v !== "graph")) ?? FIRST;
+  const view = (Object.keys(SEGMENT) as View[]).find(v => SEGMENT[v] === seg) ?? FIRST;
   return {
     year: YEARS.find(y => y === year) ?? null,
     paper: paper || null,

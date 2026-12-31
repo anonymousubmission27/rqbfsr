@@ -159,7 +159,6 @@ a.role-name::after { content: ""; position: absolute; inset: 0; }
 .view-switch a[aria-current] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .role-view, .text-page { max-width: 1040px; margin: 0 auto; padding: 32px 24px 72px; }
 .text-page .forum-bar { top: 43px; }
-.graph-page { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 20px; }
 .summary { font-size: 17px; line-height: 1.6; margin: 14px 0 0; max-width: 68ch; }
 .sec { margin-top: 0; padding-top: 40px; clear: right; }
 .sec h2 { font-size: 20px; font-weight: 600; line-height: 1.3; margin: 0 0 10px; }
@@ -174,8 +173,6 @@ a.role-name::after { content: ""; position: absolute; inset: 0; }
 .data td { border-bottom: 1px solid var(--line); }
 .rating-tile { display: inline-block; min-width: 26px; padding: 1px 5px; border-radius: 3px; background: var(--fill); text-align: center; }
 .data .r { text-align: right; } .data .wide { width: 40%; }
-.bar { display: block; height: 8px; background: var(--fill); border-radius: 2px; overflow: hidden; }
-.bar > span { display: block; height: 100%; background: var(--accent); }
 .level { display: flex; align-items: center; gap: 10px; } .level .track { position: relative; flex: 1; height: 8px; background: var(--fill); border-radius: 2px; }
 .level .track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; border-left: 1px dashed var(--muted); }
 .level .track > span { display: block; height: 100%; border-radius: 2px; } .level b { min-width: 2.4em; text-align: right; }

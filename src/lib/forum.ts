@@ -28,8 +28,6 @@ export function roleOfMessage(m: Message): Role {
   return m.speaker === "author" ? "author" : "reviewer";
 }
 
-export const INITIALS: Record<Role, string> = { reviewer: "R", author: "A", chair: "AC", pc: "PC" };
-
 export interface ScoreInfo { key: string; label: string; min: number; max: number; names?: Record<number, string> }
 const QUALITY = { 1: "poor", 2: "fair", 3: "good", 4: "excellent" };
 const sub = (key: string, max: number, names?: Record<number, string>): ScoreInfo =>

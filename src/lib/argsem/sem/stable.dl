@@ -1,8 +1,0 @@
-in(X) :- not out(X), arg(X).
-out(X) :- not in(X), arg(X).
-
-:- in(X), in(Y), att(X,Y).
-
-defeated(X) :- in(Y), att(Y,X).
-
-:- out(X), not defeated(X).
