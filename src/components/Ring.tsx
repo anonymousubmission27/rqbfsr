@@ -97,7 +97,7 @@ function Ring({ paper, role = null, reviewer = null, labels = false, decided = f
       </g>}
       {(chair && !decided
         ? <><text className="ring-value" textAnchor="middle" y={4}>?</text><text className="ring-what" textAnchor="middle" y={17}>your decision</text></>
-        : value != null && <><text className={`ring-value${yes ? " yes" : " no"}`} textAnchor="middle" y={4}>{outcomeWord(yes)}</text><text className="ring-what" textAnchor="middle" y={17}>{decided ? "final decision" : `${what} ${value.toFixed(2)}`}</text></>)}
+        : value != null && <><text className={`ring-value${yes ? " yes" : " no"}`} textAnchor="middle" y={7}>{outcomeWord(yes)}</text><text className="ring-what" textAnchor="middle" y={-17}>{decided ? "Final decision" : what[0].toUpperCase() + what.slice(1)}</text>{!decided && <text className="ring-score" textAnchor="middle" y={24}>{value.toFixed(2)}</text>}</>)}
     </svg>
   );
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { mean } from "../lib/data";
+import { OTHER_TOPICS, mean } from "../lib/data";
 import { STATUSES, STATUS_NAME, discussionOf, type Linked, type MetaPoint, type Point, type Status } from "../lib/discussion";
 import { formOf, prettySignature, ratingScale, scoreNumber } from "../lib/forum";
 import { evaluate, judgement } from "../lib/evaluation";
@@ -169,9 +169,8 @@ function ExternalRole({ paper, points, onText }: RoleProps) {
   const top = (s: boolean) => points.filter(x => x.strength === s).sort(byWeight).slice(0, 5);
   return (
     <>
-      <p className="summary"><Outcome paper={paper} inline />, after {count(reviewThreads(paper).length, "review", "reviews")} and {count(paper.threads.reduce((k, t) => k + t.messages.length, 0), "message", "messages")} in all.{paper.primary_area && <> Topic: {paper.primary_area}.</>}</p>
+      <p className="summary"><Outcome paper={paper} inline />, after {count(reviewThreads(paper).length, "review", "reviews")} and {count(paper.threads.reduce((k, t) => k + t.messages.length, 0), "message", "messages")} in all.{paper.primary_area && !OTHER_TOPICS.test(paper.primary_area) && <> Topic: {paper.primary_area}.</>}</p>
       <p className="summary">The two graphs give an acceptance score of <b>{n2(v)}</b>, which predicts {says === "Accept" ? "acceptance" : "rejection"}{says === paper.decision ? ", as the venue decided" : ": the venue decided otherwise"}.</p>
-      {paper.abstract?.trim() && <Section title="Abstract"><div className="prose"><Txt text={paper.abstract} {...nav} /></div></Section>}
       <Section title="The reviewers side by side"><ReviewerTable paper={paper} points={points} /></Section>
       <Section title="From the two graphs to the acceptance score" hint={STANCE_HINT}><StanceTable paper={paper} meta /></Section>
       <div className="two">
@@ -325,7 +324,7 @@ function PointList({ points, filter, reviewers, kinds, empty, ...nav }: {
           </li>
         ))}
       </ol>
-      {list.length > shown && <button className="btn more" onClick={() => setShown(n => n + STEP)}>Show {Math.min(STEP, list.length - shown)} more of {list.length - shown}</button>}
+      {list.length > shown && <button className="btn more" onClick={() => setShown(n => n + STEP)}>Show {Math.min(STEP, list.length - shown)} more</button>}
     </>
   );
 }

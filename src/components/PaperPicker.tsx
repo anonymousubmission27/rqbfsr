@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LoadState, useLoad } from "../App";
-import { fold, loadIndex, matchRank, mean, terms, type PaperEntry } from "../lib/data";
+import { OTHER_TOPICS, fold, loadIndex, matchRank, mean, terms, type PaperEntry } from "../lib/data";
 import { openReviewUrl, ratingScale } from "../lib/forum";
 import { hrefOf, type Year } from "../lib/route";
 import { semColor } from "../lib/semantics";
@@ -147,7 +147,7 @@ export default function PaperPicker({ year }: { year: Year }) {
   );
 }
 
-const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const sentence = (s: string) => OTHER_TOPICS.test(s) ? "Other topics" : s.charAt(0).toUpperCase() + s.slice(1);
 const plain = (s: string) => s.replace(/(\*{1,2})(?=\S)([^*]+?)\1/g, "$2");
 
 function Ratings({ of, min, max }: { of: (number | null)[]; min: number; max: number }) {

@@ -29,7 +29,7 @@
 .ring .rdot { transition: opacity .45s; }
 .ring .rdot.rev { fill: var(--ac-a-edge); } .ring .rdot.auth { fill: var(--ac-b-edge); } .ring .rdot.meta { fill: var(--mean); } .ring .rdot.asp { fill: var(--node-asp); }
 .ring .ring-value.yes { fill: var(--sup); } .ring .ring-value.no { fill: var(--att); }
-.ring .ring-value { font-size: 24px; font-weight: 700; transition: fill .45s; } .ring .ring-what { font-size: 8.5px; }
+.ring .ring-value { font-size: 24px; font-weight: 700; transition: fill .45s; } .ring .ring-what { font-size: 8.5px; } .ring .ring-score { font-size: 11px; font-weight: 700; }
 .ring-name, .ring-chair { transition: opacity .45s; } .ring-name path, .ring-chair path { fill: none; stroke-linecap: round; } .ring-name path { stroke: var(--line-strong); stroke-width: 1; } .ring .ring-name path.on, .ring .ring-chair path.on { stroke: none; }
 .ring { overflow: visible; }
 .ring-disc { fill: var(--panel); filter: drop-shadow(0 3px 9px color-mix(in srgb, var(--accent-deep) 26%, transparent)); transition: fill .45s, filter .45s; }
@@ -130,7 +130,7 @@ a.role-name::after { content: ""; position: absolute; inset: 0; }
 .which a[aria-current] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); font-weight: 600; }
 .which a[aria-current] .n { font-weight: 400; }
 .role-view > .which { margin-top: 18px; }
-.role-head { display: contents; } .role-head .ring { float: right; width: 212px; margin: -6px -8px 8px 32px; } .role-head .ring .ring-value { font-size: 26px; } .role-head .ring .ring-what { font-size: 12px; transform: translateY(6px); }
+.role-head { display: contents; } .role-head .ring { float: right; width: 212px; margin: -6px -8px 8px 32px; } .role-head .ring .ring-value { font-size: 26px; } .role-head .ring .ring-what { font-size: 12px; } .role-head .ring .ring-score { font-size: 14.5px; }
 
 .paper-screen.fill { display: flex; flex-direction: column; overflow: hidden; }
 .paper-bar { flex: none; position: sticky; top: 0; z-index: 12; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; padding: 0 20px; background: var(--panel-2); border-bottom: 1px solid var(--line); }
@@ -149,7 +149,6 @@ a.role-name::after { content: ""; position: absolute; inset: 0; }
 .sec h2 { font-size: 20px; font-weight: 600; line-height: 1.3; margin: 0 0 10px; }
 .sec .hint { margin: -6px 0 10px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
-.prose { max-width: 74ch; }
 .table-wrap { overflow-x: auto; }
 .data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .data th { font-size: 12.5px; font-weight: 600; color: var(--muted); text-align: left; vertical-align: bottom; border-bottom: 1px solid var(--line-strong); }

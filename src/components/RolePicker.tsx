@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { OTHER_TOPICS } from "../lib/data";
 import { prettySignature } from "../lib/forum";
 import { countAC, graphIndex, reviewThreads } from "../lib/model";
 import { ROLES, type Role } from "../lib/roles";
@@ -27,7 +28,7 @@ export default function RolePicker({ year, paper }: { year: Year; paper: Paper }
     <main className="screen">
       <div className="roles-page">
         <header>
-          <p className="muted role-area">{[paper.primary_area, many(reviews.length, "reviewer"), many(messages, "message"), many(args, "argument")].filter(Boolean).join(" · ")}</p>
+          <p className="muted role-area">{[OTHER_TOPICS.test(paper.primary_area ?? "") ? "" : paper.primary_area, many(reviews.length, "reviewer"), many(messages, "message"), many(args, "argument")].filter(Boolean).join(" · ")}</p>
           <h1 className="page-title">{paper.title}</h1>
           {paper.tldr?.trim() && <div className="lead"><TaggedText text={paper.tldr} tid="" g={graphIndex(paper)} score={none} onOpen={none} /></div>}
         </header>

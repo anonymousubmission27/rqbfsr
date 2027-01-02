@@ -8,7 +8,7 @@ export interface Message {
   message_id?: string;
   tid: string;
   turn: number;
-  id_turno: number;
+  turn_id: number;
   speaker: Speaker;
   area_chair?: boolean;
   text: string;

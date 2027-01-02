@@ -21,7 +21,7 @@ export function prettySignature(sig: string | undefined | null): string {
 
 export const openReviewUrl = (id: string): string => `https://openreview.net/forum?id=${encodeURIComponent(id)}`;
 export const removalUrl = (id?: string): string =>
-  `https://github.com/anonymousubmission27/rqbfsr/issues/new?title=${encodeURIComponent(`Removal request${id ? `: ${id}` : ""}`)}`;
+  `https://github.com/rebuttal-tool/rqbfsr/issues/new?title=${encodeURIComponent(`Removal request${id ? `: ${id}` : ""}`)}`;
 
 export type Role = "reviewer" | "author" | "chair" | "pc";
 
@@ -39,8 +39,6 @@ const FORMS: Record<string, ScoreInfo[]> = {
     { key: "rating", label: "Rating", min: 1, max: 10, names: { 1: "strong reject", 3: "reject", 5: "marginally below", 6: "marginally above", 8: "accept", 10: "strong accept" } }, sub("confidence", 5)],
   "2026": [sub("soundness", 4, QUALITY), sub("presentation", 4, QUALITY), sub("contribution", 4, QUALITY),
     { key: "rating", label: "Rating", min: 0, max: 10, names: { 0: "strong reject", 2: "reject", 4: "marginally below", 6: "marginally above", 8: "accept", 10: "strong accept" } }, sub("confidence", 5)],
-  "2027": [sub("soundness", 3), sub("presentation", 3), sub("informativeness", 3),
-    { key: "rating", label: "Rating", min: 1, max: 4, names: { 1: "clear rejection", 2: "weak rejection", 3: "weak acceptance", 4: "clear acceptance" } }, sub("confidence", 4)],
 };
 export const formOfYear = (year: string | undefined): ScoreInfo[] => FORMS[year ?? ""] ?? FORMS["2026"];
 export const formOf = (p: { year?: string }): ScoreInfo[] => formOfYear(p.year);

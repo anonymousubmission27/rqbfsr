@@ -45,6 +45,7 @@ const paperOf = cached<Paper>(async key => {
 }, 12);
 export const loadPaper = (y: Year, id: string) => paperOf(`${y}/p/${encodeURIComponent(id)}`);
 
+export const OTHER_TOPICS = /^other topics/i;
 export const mean = (v: (number | null)[]): number | null => {
   const x = v.filter((n): n is number => n != null);
   return x.length ? x.reduce((a, b) => a + b, 0) / x.length : null;

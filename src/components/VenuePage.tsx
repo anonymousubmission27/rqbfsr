@@ -51,7 +51,7 @@ export default function VenuePage() {
         <div className="home-top">
           <div>
             <h1>Read a peer review as the debate it is</h1>
-            <p className="lead">Every argument, and how it moves the outcome.</p>
+            <p className="lead">Follow a paper from its first review to its decision, one reply at a time</p>
           </div>
           <nav className="home-choose" aria-label="Choose a paper">
             <span className="home-hint">

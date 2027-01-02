@@ -48,7 +48,7 @@ export const roleOf = (m: Message): string =>
   m.area_chair ? "area chair" : m.speaker === "author" ? "authors" : "reviewer";
 
 export const msgWho = (t: Thread, m: Message): string =>
-  m.turn === 0 ? `${t.name} · review` : `${t.name} · turn ${m.id_turno} · ${roleOf(m)}`;
+  m.turn === 0 ? `${t.name} · review` : `${t.name} · turn ${m.turn_id} · ${roleOf(m)}`;
 
 const shownMessage = (m: Message, t: Thread, withAuthors: boolean, hidden: readonly number[]): boolean =>
   !hidden.includes(t.i) && (withAuthors || m.speaker !== "author");
@@ -97,7 +97,7 @@ export function graphIndex(
       const role = m.area_chair ? "M" : m.speaker === "author" ? "A" : "R";
       add(m.text, m.tid,
         { kind: m.speaker === "author" ? "auth" : "rev", speaker: m.speaker, thread: t.i, turn: m.turn, who: msgWho(t, m) },
-        ac => `${m.id_turno}_${role}${ac}`);
+        ac => `${m.turn_id}_${role}${ac}`);
     }
     if (drawn && !hiddenThreads.includes(t.i) && t.messages.some(m => m.turn === 0 && m.speaker !== "author" && countAC(m.text))) {
       owners.push(ownerOf(t));

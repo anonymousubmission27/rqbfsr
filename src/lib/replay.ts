@@ -14,7 +14,7 @@ export function metaThread(p: Paper): Thread | null {
   if (!mr) return null;
   let t = metaThreads.get(p);
   if (!t) {
-    const m: Message = { tid: mr.tid, turn: 0, id_turno: 0, speaker: "reviewer", area_chair: true, text: mr.text.replace(/^Metareview:\s*/i, ""), signature: mr.signature, date: mr.date };
+    const m: Message = { tid: mr.tid, turn: 0, turn_id: 0, speaker: "reviewer", area_chair: true, text: mr.text.replace(/^Metareview:\s*/i, ""), signature: mr.signature, date: mr.date };
     metaThreads.set(p, t = { i: META_THREAD, name: "Meta-review", review: false, graph: true, rating: [null, null], messages: [m] });
   }
   return t;
